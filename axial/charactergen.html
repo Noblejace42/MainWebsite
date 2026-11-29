@@ -501,7 +501,7 @@
     'use strict';
 
     // ==========================================================
-    // GAME DATA — transcribed from the Axial rulebook (alpha)
+    // GAME DATA — transcribed from the Axial rulebook
     // ==========================================================
     const SKILLS = ['Agility', 'Artifice', 'Charm', 'Fortitude', 'Intellect', 'Might', 'Presence', 'Precision', 'Resolve', 'Sense'];
     const DIE_OF = { 1: 'd4', 2: 'd6', 3: 'd8', 4: 'd10', 5: 'd12' };
@@ -601,7 +601,14 @@
     let S = blankState();
     try {
       const draft = JSON.parse(sessionStorage.getItem(draftKey));
-      if (draft) Object.assign(S, draft);
+      if (draft) {
+        Object.assign(S, draft);
+        // A Talent entered as custom in an older draft may now be in the rulebook.
+        for (const entry of allAllocs()) {
+          const official = TALENTS[entry.cat]?.find(name => name.toLowerCase() === entry.talent.toLowerCase());
+          if (official) entry.talent = official;
+        }
+      }
     } catch { /* A new build also works when storage is unavailable. */ }
 
     function saveDraft() {
@@ -623,20 +630,28 @@
     // DERIVED STATS
     // ==========================================================
     function computeSkills() {
-      const sk = {}; SKILLS.forEach(s => sk[s] = 1);
-      let lost = [];
-      const bump = (name, src) => {
-        if (sk[name] >= 5) { lost.push(`${name} +1 from ${src} (already d12)`); }
-        else sk[name]++;
-      };
-      if (S.birth) Object.entries(BIRTH_TRAITS[S.birth].skills).forEach(([k, v]) => { for (let i = 0; i < v; i++) bump(k, S.birth + ' birth trait'); });
-      if (S.early) Object.entries(EARLY_LIFEPATHS[S.early].skills).forEach(([k, v]) => { for (let i = 0; i < v; i++) bump(k, S.early + ' lifepath'); });
-      S.mains.forEach(m => {
+      const skills = Object.fromEntries(SKILLS.map(name => [name, 1]));
+      for (const source of [BIRTH_TRAITS[S.birth], EARLY_LIFEPATHS[S.early]]) {
+        for (const [name, amount] of Object.entries(source?.skills || {})) skills[name] += amount;
+      }
+      const increases = [];
+      S.mains.forEach((m, index) => {
         const def = MAIN_LIFEPATHS[m.key];
-        if (def.skills) Object.entries(def.skills).forEach(([k, v]) => { for (let i = 0; i < v; i++) bump(k, m.key); });
-        if (def.skillChoice && m.skillChoice) bump(m.skillChoice, m.key);
+        const grants = {...def.skills};
+        if (def.skillChoice?.includes(m.skillChoice)) grants[m.skillChoice] = 1;
+        for (const [name, amount] of Object.entries(grants)) {
+          for (let n = 0; n < amount; n++) {
+            if (skills[name] < 5) { skills[name]++; continue; }
+            const eligible = SKILLS.filter(candidate => skills[candidate] < 5);
+            const key = name + n;
+            const choice = m.reassign?.[key];
+            const target = eligible.includes(choice) ? choice : '';
+            increases.push({index, name, key, eligible, target});
+            if (target) skills[target]++;
+          }
+        }
       });
-      return { skills: sk, lost };
+      return {skills, increases};
     }
 
     function allAllocs() {
@@ -690,7 +705,9 @@
     }
 
     function talentsOf(cat) {
-      return TALENTS[cat].concat(S.customTalents[cat]);
+      const official = TALENTS[cat];
+      const existing = new Set(official.map(name => name.toLowerCase()));
+      return official.concat(S.customTalents[cat].filter(name => !existing.has(name.toLowerCase())));
     }
 
     const d6 = () => 1 + Math.floor(Math.random() * 6);
@@ -753,7 +770,7 @@
 
       return `
         <h3>Spend Talent Points</h3>
-        <p class="rules-note">1 TP buys a new Talent at <b>1d4</b> or raises an existing Talent one level (max d12). Select a pool, then click <b>+</b> on talents in its allowed categories. You can also invent a new Talent with your GM's blessing below.</p>
+        <p class="rules-note">1 TP buys a new Talent at <b>1d4</b> or raises an existing Talent one level (max d12). You can save points for a later step. Spend them all within their allowed categories before finishing. Once a Talent reaches d12, spend the next point on another eligible Talent. You can also invent a new Talent with your GM's blessing below.</p>
         <div class="pool-chips">${chips}</div>
         ${catBlocks}
         <div class="custom-talent-row no-print">
@@ -883,6 +900,7 @@
     }
 
     function renderMains() {
+      const {increases} = computeSkills();
       const instances = S.mains.map((m, idx) => {
         const def = MAIN_LIFEPATHS[m.key];
         let extras = '';
@@ -895,6 +913,13 @@
             `<button type="button" class="choice-pill ${m.power === p ? 'selected' : ''}" onclick="S.mains[${idx}].power='${esc(p)}';render()">${p}</button>`).join('')}</div>`;
           if (m.power) extras += `<div class="power-desc"><strong>${esc(m.power)}</strong> <em>Passive</em>
             <div class="power-rules">${AxialPowerText.html(AxialPowerPicker.find(m.power))}</div></div>`;
+        }
+        for (const {name, key, eligible, target} of increases.filter(inc => inc.index === idx)) {
+          extras += eligible.length ? `<label class="field" for="reassign-${idx}-${key}">${name} is already d12. Give its +1 to another Skill.</label>
+            <select id="reassign-${idx}-${key}" onchange="(S.mains[${idx}].reassign ||= {})['${key}']=this.value;render()">
+              <option value="">Choose a Skill below d12</option>
+              ${eligible.map(skill => `<option${skill === target ? ' selected' : ''}>${skill}</option>`).join('')}
+            </select>` : '<p class="warn">All ten Skills are at d12. Ask the GM about this increase.</p>';
         }
         return `<div class="lp-instance">
           <div class="lp-head">
@@ -914,7 +939,7 @@
           <span class="opt-stats">${mainStatsLine(k)}</span>
         </button>`).join('');
 
-      const mainsOk = S.mains.every(m => {
+      const mainsOk = increases.every(inc => inc.target || !inc.eligible.length) && S.mains.every(m => {
         const def = MAIN_LIFEPATHS[m.key];
         if (def.skillChoice && !m.skillChoice) return false;
         if (def.power && !m.power) return false;
@@ -924,7 +949,7 @@
       $main.innerHTML = `
         <div class="card">
           <h2>Main Lifepaths</h2>
-          <p class="rules-note">Take <b>any number</b> of main lifepaths — including the same one more than once. Each adds <b>2d6 years</b> (auto-rolled) to your age. Starting Health is <b>10 + the maximum face of each of your Fortitude and Resolve dice</b>. Subtract 2 for every full five years over age 35.</p>
+          <p class="rules-note">Take <b>any number</b> of main lifepaths — including the same one more than once. Each adds <b>2d6 years</b> (auto-rolled) to your age. Starting Health is <b>10 + 2 × (Fortitude die size + Resolve die size)</b>. Use the maximum face of each die. Subtract 2 at age 40 and every five years after that.</p>
           ${instances || '<p class="rules-note"><em>No main lifepaths yet — your character is a fresh-faced 20-year-old. Add one below, or continue if that’s the plan.</em></p>'}
           <h3>Add a Lifepath</h3>
           <div class="option-grid">${addOpts}</div>
@@ -938,7 +963,7 @@
       if (def.skills && Object.keys(def.skills).length) bits.push(Object.entries(def.skills).map(([s, n]) => `${s} +${n}`).join(', '));
       if (def.skillChoice) bits.push(def.skillChoice.join(' or ') + ' +1');
       if (def.pools.length) bits.push(def.pools.map(p => `${p.n}TP ${p.cats.length === 5 ? 'any' : p.cats.join('/')}`).join(' · '));
-      if (def.power) bits.push('Gain a power');
+      if (def.power) bits.push('Gain a Power in addition to your starting choices');
       return bits.join('<br/>');
     }
 
@@ -1007,7 +1032,7 @@
     }
 
     function getCharacterSheet() {
-      const {skills} = computeSkills();
+      const {skills, increases} = computeSkills();
       const age = computeAge();
       const hp = computeHealth(skills);
       const gear = gearItems();
@@ -1025,7 +1050,20 @@
       };
       const unspent = unspentTP();
       if (unspent) vitals['Unspent TP'] = unspent;
-      const notes = [];
+      const incomplete = [];
+      if (!S.birth) incomplete.push('choose a Birth Trait');
+      if (!S.early) incomplete.push('choose an Early Lifepath');
+      if (S.mains.some(m => (MAIN_LIFEPATHS[m.key].skillChoice && !m.skillChoice) || (MAIN_LIFEPATHS[m.key].power && !m.power))) incomplete.push('finish the Main Lifepath choices');
+      if (increases.some(inc => !inc.target)) incomplete.push('resolve the capped Skill increases in Main Lifepaths');
+      if (unspent) incomplete.push(`spend ${unspent} remaining Talent point${unspent === 1 ? '' : 's'} in their allowed categories`);
+      if (!gear.length && S.setting !== 'GM-defined gear') incomplete.push('choose starting gear');
+      const {chosen, target} = AxialPowerPicker.startingChoices(S, grantedNames());
+      if (chosen !== target) incomplete.push(`choose ${target} starting Power${target === 1 ? '' : 's'} (${chosen} selected, lifepath grants counted separately)`);
+      if (!S.bonds.some(b => b.text.trim())) incomplete.push('write one Bond with each other PC and one with an important NPC');
+      const notes = incomplete.length ? ['Draft character. Before play: ' + incomplete.join('; ') + '.'] : [];
+      for (const inc of increases.filter(inc => inc.target)) {
+        notes.push(`${S.mains[inc.index].key} (lifepath ${inc.index + 1}): ${inc.name} was at d12; applied its +1 to ${inc.target}.`);
+      }
       if (masses.some(m => !m)) notes.push('Encumbrance includes only equipment with a listed mass. Add the remaining item mass during play.');
       const remaining = [];
       const poolNotes = (name, pools, alloc) => pools.forEach((pool, i) => {
@@ -1041,7 +1079,7 @@
         return { category: key.slice(0, i), name: key.slice(i + 1), die: DIE_OF[level] };
       });
       return {
-        name: S.name, pronouns: S.pronouns, concept: S.concept, age, birth: S.birth || '', early: S.early || '',
+        healthRulesVersion: 3, incomplete, name: S.name, pronouns: S.pronouns, concept: S.concept, age, birth: S.birth || '', early: S.early || '',
         mains: S.mains.map(m => ({ key: m.key, years: m.years[0] + m.years[1], skillChoice: m.skillChoice, power: m.power })),
         skills: Object.fromEntries(SKILLS.map(k => [k, DIE_OF[skills[k]]])), talents, vitals,
         kit: S.kit ? `${S.setting} / ${S.kit}` : S.setting === 'GM-defined gear' ? S.setting : '', gear, powers,
@@ -1060,22 +1098,15 @@
 
     function renderSummary() {
       const sheet = getCharacterSheet();
+      const otherNotes = sheet.incomplete.length ? sheet.notes.split('\n').slice(1).join('\n') : sheet.notes;
       const formatRows = entries => entries.map(([label,value]) => `<div class="sum-line"><span>${esc(label)}</span><b class="v">${esc(value)}</b></div>`).join('');
-      const missing = [];
-      if (!S.birth) missing.push('a birth trait');
-      if (!S.early) missing.push('an early lifepath');
-      if (S.mains.some(m => (MAIN_LIFEPATHS[m.key].skillChoice && !m.skillChoice) || (MAIN_LIFEPATHS[m.key].power && !m.power))) missing.push('a lifepath choice');
-      if (!sheet.gear.length) missing.push('starting gear');
-      if (!sheet.bonds.length) missing.push('party and backstory bonds');
       const lifepaths = [S.birth, S.early, ...sheet.mains.map(m => `${m.key} (+${m.years} years${m.skillChoice ? `, ${m.skillChoice} +1` : ''})`)].filter(Boolean).join(' → ');
-      const {lost} = computeSkills();
       $main.innerHTML = `<section class="card summary-sheet">
         <h2>${esc(sheet.name) || 'Unnamed Character'}</h2>
         <p class="rules-note">${[sheet.pronouns, sheet.age ? `Age ${sheet.age}` : ''].filter(Boolean).map(esc).join(' · ')}</p>
         ${sheet.concept ? `<p class="sum-text multiline">${esc(sheet.concept)}</p>` : ''}
         <p class="sum-text">${esc(lifepaths)}</p>
-        ${missing.length ? `<p class="warn">Still to fill in: ${missing.join(', ')}.</p>` : ''}
-        ${lost.length ? `<p class="warn">At the d12 skill cap: ${esc(lost.join('; '))}.</p>` : ''}
+        ${sheet.incomplete.length ? `<p class="warn">Draft character. Before play: ${esc(sheet.incomplete.join('; '))}.</p>` : ''}
         <div class="export-actions no-print">
           <button id="word-export" class="btn glow">Download Word</button>
           <button id="pdf-export" class="btn">Print / Save PDF</button>
@@ -1091,7 +1122,7 @@
           <div class="sum-text power-rules">${AxialPowerText.html(p)}</div>${p.choice ? `<p class="sum-text">${esc(p.choice)}</p>` : ''}</div>`).join('') : '<p class="sum-text">None recorded.</p>'}
         <h3>Bonds</h3>${sheet.bonds.length ? sheet.bonds.map(b => `<p class="sum-text"><b>${esc(b.type)}</b> · ${esc(b.text)}</p>`).join('') : '<p class="sum-text">None recorded.</p>'}
         <h3>Gear${sheet.kit ? ` · ${esc(sheet.kit)}` : ''}</h3>${gearList(sheet.gear) || '<p class="sum-text">None recorded.</p>'}
-        ${sheet.notes ? `<h3>Notes</h3><p class="sum-text multiline">${esc(sheet.notes)}</p>` : ''}
+        ${otherNotes ? `<h3>Notes</h3><p class="sum-text multiline">${esc(otherNotes)}</p>` : ''}
         <div class="step-actions no-print"><button class="btn" onclick="go(S.step-1)">Back to powers &amp; bonds</button></div>
       </section>`;
       document.getElementById('word-export').onclick = () => AxialCharacterExport.word(getCharacterSheet());

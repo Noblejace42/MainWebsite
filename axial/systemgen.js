@@ -280,7 +280,8 @@
     C: {cr: 15, drives: 'Spike (3)'}
   };
   const travelNotes = [
-    'A travel leg allows up to one skip. Budget 1 Fuel for local travel plus the chosen drive’s skip cost, and one ration per party per day. Scale provisions for larger crews. A docked ship adds 1 Fuel to a skip. Count Fuel already spent to escape combat toward the same skip.',
+    'The starship rules in Appendix A are unfinished and out of date. A travel leg allows up to one skip. Budget 1 Fuel for local travel plus the chosen drive’s skip cost. A docked ship adds 1 Fuel to a skip. Count Fuel already spent to escape combat toward the same skip.',
+    'One ration feeds the average party for one day, including its rest (§5.1). Mark the day covered when the crew eats or food is provided. Scale provisions for a larger crew. A separate loss, such as spoiled stores, can cost another ration.',
     'The pilot maneuvers using the cockpit’s Skills, the engineer contests Artifice | Intellect, and the navigator contests Sense | Artifice for a skip. A character may fill multiple roles, rolling each separately. On local journeys the GM sets the navigation difficulty.',
     'A failed pilot roll can delay the journey or expose the ship to danger. On an engineering failure, spend 1d4 extra Fuel or damage a random undamaged hardpoint. If Fuel is short, take the damage. If there is no eligible hardpoint, the GM assigns an equivalent failure. A failed skip navigation roll still makes the jump, with a consequence chosen by the GM.'
   ];

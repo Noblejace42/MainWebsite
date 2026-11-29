@@ -5,7 +5,7 @@
   <link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Astral Axial — Enemy Generator</title>
+  <title>Axial — Enemy Generator</title>
 
   <link rel="stylesheet" href="../../css/styles.css" />
 
@@ -59,6 +59,7 @@
 
   <div class="container">
     <h1>Enemy Generator</h1>
+    <p>Roll Skill for contests and turn order. Roll Combat plus one weapon die to attack, or Combat plus one available armor die to defend. An applicable Talent replaces one die in its listed pool. Ordinary NPCs stop acting at 0 Health. See <a href="https://docs.google.com/document/d/1FDHUbisK-Rg0hwTEnfX1re6PS7ADPhH-DNK_3v_LgIE/edit#heading=h.3kxmyzt30h9t">Axial §7.4</a>.</p>
 
     <div class="section">
       <button id="genBtn">Generate Enemies</button>
@@ -74,87 +75,31 @@
     /*────────────────  BASIC RAND HELPERS ────────────────*/
     const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
     const pick = arr => arr[rand(0, arr.length - 1)];
-    function weightedRandom(arr) {
-      let t = arr.reduce((s, o) => s + o.weight, 0), r = Math.random() * t;
-      for (const o of arr) { if (r < o.weight) return o.value !== undefined ? o.value : o; r -= o.weight; }
-    }
-
-    /*────────────────  LOAD WEAPON GENERATOR  ─────────────*/
-    let weaponLoaded = false;
-    function loadWeaponGen() {
-      if (weaponLoaded) return Promise.resolve();
-      return fetch('weapongenerator.html')
-        .then(r => r.text())
-        .then(html => {
-          const m = html.match(/<script[^>]*>([\s\S]*?)<\/script>/);
-          if (m) { eval(m[1]); weaponLoaded = true; }
-        })
-        .catch(e => console.error('weapon load', e));
-    }
-
-    /*────────────────  TALENT DATA  ───────────────────────*/
-    let talentPool = [];   // combat-relevant skill names
-    const banned = /cook|music|garden|craft|fish|chef|perform/i;
-    const extraSkill = ["Tracking", "First-Aid", "Demolitions", "Interrogation", "Pilot", "Running", "Climbing", "Grappling", "Initiative", "Keeping Watch", "Martial Arts"];
-    const abilityPool = [
-      { name: "Jump", desc: "Instantly move to an adjacent zone." },
-      { name: "Charge", desc: "Move up to two zones and make an attack with a (Melee) weapon." },
-      { name: "Suppress", desc: "Force targets in an adjacent or occupied zone to step down their next attack die." },
-      { name: "Overwatch", desc: "If an enemy enters the occupied zone, make an attack against them." },
-      { name: "Cheap Shot", desc: "If an enemy leaves the occupied zone, make an attack against them." }
-    ];
-    const itemPool = [
-      { name: "Grappling Hook", die: "1d6", note: "once per combat, allows enemy to move up to a non-connected zone within line of sight. Uses positioning move" },
-      { name: "Smoke Canister", die: "1d8", note: "adds 1d8 to defense pool of all creatures in zone deployed in. Lasts for 1 full round. Deployed as a medium move." },
-      { name: "Adaptive Shield", die: "1d6", note: "adds d6 to defense once per round." },
-      { name: "Ammo Box", die: "1d6", note: "Can be looted for 1d6 Ammo at the end of the fight." },
-      { name: "Ration Box", die: "1d4", note: "Can be looted for 1d4 rations at the end of the fight." }
-    ];
-
-    function loadTalents() {
-      if (talentPool.length) return Promise.resolve();
-      return fetch('../../assets/data/lifepath_data.json')
-        .then(r => r.json())
-        .then(j => {
-          const raw = Object.values(j).flatMap(v => Array.isArray(v) ? v : []);
-          talentPool = [...new Set([...raw.filter(t => !banned.test(t)), ...extraSkill])]
-            .map(t => t.replace(/_/g, ' '))
-            .filter(Boolean);
-        });
-    }
-
-    /*────────────────  DIFFICULTY TABLE  ─────────────────*/
+    // The four group sizes are encounter suggestions. Each NPC uses the §7.4 pools.
     const tiers = [
-      { label: "Boss", n: 1, hp: [20, 100], skill: [3, 4], defCap: 4, wpn: [2, 3], tal: [6, 10] },
-      { label: "Hard", n: 2, hp: [15, 60], skill: [2, 3], defCap: 4, wpn: [1, 2], tal: [5, 8] },
-      { label: "Intermediate", n: 2, hp: [10, 40], skill: [2, 2], defCap: 3, wpn: [1, 2], tal: [3, 6] },
-      { label: "Easy", n: 2, hp: [5, 25], skill: [1, 1], defCap: 2, wpn: [1, 1], tal: [1, 4] }
+      {label: "Boss", n: 1, hp: [20, 100], skill: ["3d8", "4d6"], combat: ["2d10", "3d8"], talents: 2, abilities: 2},
+      {label: "Hard", n: 2, hp: [15, 60], skill: ["3d6", "2d8"], combat: ["2d8", "3d6"], talents: 2, abilities: 1},
+      {label: "Intermediate", n: 2, hp: [10, 40], skill: ["2d6", "3d6"], combat: ["2d6", "3d4"], talents: 1, abilities: 1},
+      {label: "Easy", n: 2, hp: [5, 25], skill: ["2d4", "2d6"], combat: ["2d4", "2d6"], talents: 1, abilities: 1}
     ];
-
-    /*────────────────  CORE GENERATORS  ──────────────────*/
-    function rollHp([lo, hi]) { return Math.max(lo, Math.floor(Math.pow(Math.random(), 2.3) * (hi - lo)) + lo); }
-    function buildDefense(cap) {
-      const dieW = [{ value: "d6", weight: 50 }, { value: "d4", weight: 35 }, { value: "d8", weight: 15 }];
-      const arr = Array.from({ length: rand(1, cap) }, () => weightedRandom(dieW));
-      return arr.sort((a, b) => parseInt(b.slice(1)) - parseInt(a.slice(1)));
-    }
-    function skillTalent(name) { return { type: "skill", name, die: `1d${pick([4, 6, 8, 10, 12])}` } }
-
-    function pickTalents([min, max]) {
-      const total = rand(min, max), list = [];
-      while (list.length < total) {
-        const kind = weightedRandom([{ value: "skill", weight: 60 }, { value: "ability", weight: 25 }, { value: "item", weight: 15 }]);
-        if (kind === "skill") {
-          const name = pick(talentPool);
-          list.push(skillTalent(name));
-        } else if (kind === "ability") {
-          list.push({ ...pick(abilityPool), type: "ability" });
-        } else {
-          list.push({ ...pick(itemPool), type: "item" });
-        }
-      }
-      return list;
-    }
+    const profiles = [
+      {role: "Sentry", weapon: "Watch staff", die: "d6", tags: "Melee", armor: "Watch coat", armorDie: "d4",
+        talents: [["Patrol", "Skill"], ["Polearm", "Combat"]], ability: "Hold the Line. When defending in a doorway the sentry holds, step up one Combat die.",
+        wants: "Keep the passage closed.", changes: "Someone presents a valid pass or relieves the sentry."},
+      {role: "Courier", weapon: "Utility knife", die: "d4", tags: "", armor: null,
+        talents: [["Streetwise", "Skill"], ["Shortblade", "Combat"]], ability: "Local Route. When racing through familiar streets, step up one Skill die.",
+        wants: "Get the parcel to the address on its label.", changes: "The recipient gives them a new destination."},
+      {role: "Freight Officer", weapon: "Duty sidearm", die: "d8", tags: "Near-range, Ammo", armor: "Patrol vest", armorDie: "d4",
+        talents: [["Logistics", "Skill"], ["Handgun", "Combat"]], ability: "Paper Trail. When checking a cargo manifest against dock records, step up one Skill die.",
+        wants: "Recover a missing load before the next shift.", changes: "Someone accounts for the cargo or offers to lead the search."},
+      {role: "Scout", weapon: "Scout carbine", die: "d8", tags: "Long-range, Ammo", armor: "Field jacket", armorDie: "d4",
+        talents: [["Tracking", "Skill"], ["Rifle", "Combat"]], ability: "Trail Sign. When following tracks the scout saw being made, step up one Skill die.",
+        wants: "Find out who crossed the boundary.", changes: "They learn who crossed and why."},
+      {role: "Salvager", weapon: "Wrecking bar", die: "d6", tags: "", armor: "Work harness", armorDie: "d6",
+        talents: [["Salvage", "Skill"], ["Bludgeon", "Combat"]], ability: "Know the Wreck. When moving through the wreck they are dismantling, step up one Skill die.",
+        wants: "Keep others clear until the salvage is secure.", changes: "The claim is settled or someone is trapped inside."}
+    ];
+    const secondAbility = "Stand By Me. Once per encounter, when defending alongside an ally in the same zone, step up one Combat die.";
 
     const persNames = [
       "Vorgath", "Selene", "Harkan", "Ilyra", "Kryos", "Zerak", "Nyss", "Rhadon", "Azura", "Marek",
@@ -232,92 +177,45 @@
       ", Zone Reaver", ", Flamegutter", ", the Fallen", ", Dust Stalker", ", Scrapskin"
     ];
     const pfx = ["Heavy", "Armored", "Rapid", "Stealth", "Hazard", "Elite", "Riot", "Siege", "Recon"];
-    const role = ["Breacher", "Infantry", "Gunner", "Marksman", "Scout", "Rifleman", "Enforcer", "Grenadier", "Sentry"];
-    const sfx = ["Unit", "Operative", "Drone", "Cadre", "Specialist", "Element", "Grunt", "Corsair", "Henchman"];
-
-    function makeName(e, tier) {
-      if (tier.label === "Boss") return `${pick(persNames)} ${pick(epithets)}`;
-      const main = e.weapons[0].name;
-      let r = /Rifle/i.test(main) ? "Rifleman" : /Blade|Pike/i.test(main) ? "Skirmisher" : pick(role);
-      const namePattern = rand(1, 3);
-      switch (namePattern) {
-        case 1: return `${pick(pfx)} ${r}`;
-        case 2: return `${r} ${pick(sfx)}`;
-        default: return `${pick(pfx)} ${r} ${pick(sfx)}`;
-      }
-    }
-    function describe(e) {
-      const bits = [];
-      if (e.hp > 40) bits.push("stubbornly resilient");
-      if (e.defense.length >= 4) bits.push("heavily armoured");
-      if (parseInt(e.skill) > 2) bits.push("highly trained");
-      if (e.talents.some(t => /Stealth|Ambush/i.test(t.name))) bits.push("prefers ambush tactics");
-      return bits.join(", ");
-    }
-
     function createEnemy(tier) {
-      const hp = rollHp(tier.hp);
-      const skillDice = rand(tier.skill[0], tier.skill[1]);
-      const obj = {
-        hp,
-        skill: `${skillDice}d6`,
-        weapons: Array.from({ length: rand(tier.wpn[0], tier.wpn[1]) }, () => generateWeapon()),
-        defense: buildDefense(tier.defCap),
-        talents: pickTalents(tier.tal)
-      };
-      obj.name = makeName(obj, tier);
-      obj.desc = describe(obj);
-      return obj;
+      const profile = pick(profiles);
+      const name = tier.label === "Boss" ? pick(persNames) + pick(epithets) : pick(pfx) + " " + profile.role;
+      const hp = tier.hp[0] + Math.floor(Math.pow(Math.random(), 2.3) * (tier.hp[1] - tier.hp[0] + 1));
+      const candidates = [...profile.talents];
+      const talents = [];
+      const count = rand(0, tier.talents);
+      for (let i = 0; i < count; i++) {
+        const [talent, pool] = candidates.splice(rand(0, candidates.length - 1), 1)[0];
+        talents.push(talent + " d" + pick([6, 8, 10]) + " (" + pool + ")");
+      }
+      const abilities = [profile.ability, secondAbility].slice(0, rand(0, tier.abilities));
+      return {name, hp, skill: pick(tier.skill), combat: pick(tier.combat), profile, talents, abilities};
     }
 
-    /*────────────────  RENDER  ───────────────────────────*/
-    function talentLine(t) {
-      if (t.type === "skill") return `${t.name}: ${t.die}`;
-      if (t.type === "ability") return `${t.name}: ${t.desc}`;
-      return `${t.name}: ${t.die}${t.note ? ` | ${t.note}` : ""}`;
-    }
-    function weaponLine(w) {
-      return `${w.name} (${w.damage})${w.tagDisplay ? ' — ' + w.tagDisplay : ''}`;
-    }
-
+    // Names, profiles, and ability text come from the tables above.
     function renderEnemy(e, tier) {
+      const p = e.profile;
+      const tags = p.tags ? " (" + p.tags + ")" : "";
+      const supply = p.tags.includes("Ammo") ? " Carries ammo." : "";
       return `<div class="enemy-card">
-    <h3>[${tier.label}] ${e.name}</h3>
-    <div class="enemy-meta">
-      HP ${e.hp} | Skill ${e.skill} | Defense ${e.defense.join(", ")}
-      ${e.desc ? `| ${e.desc}` : ""}
-    </div>
-    <strong>Weapons:</strong>
-    <ul class="weapon-list">${e.weapons.map(w => `<li>${weaponLine(w)}</li>`).join("")}</ul>
-    <strong>Talents:</strong>
-    <ul class="talent-list">${e.talents.map(t => `<li>${talentLine(t)}</li>`).join("")}</ul>
-  </div>`;
+        <h3>[${tier.label}] ${e.name}</h3>
+        <div class="enemy-meta">Health ${e.hp} | Skill ${e.skill} | Combat ${e.combat}</div>
+        <p><strong>Weapon</strong> ${p.weapon} 1${p.die}${tags}.${supply}</p>
+        ${p.armor ? `<p><strong>Armor</strong> ${p.armor} 1${p.armorDie}.</p>` : ""}
+        ${e.talents.length ? `<p><strong>Talents</strong> ${e.talents.join(", ")}.</p>` : ""}
+        <p><strong>Wants</strong> ${p.wants}<br><strong>Changes course when</strong> ${p.changes}</p>
+        ${e.abilities.map(ability => `<p>${ability}</p>`).join("")}
+      </div>`;
     }
 
-    /*────────────────  MASTER GENERATE  ─────────────────*/
     function generateEnemies() {
-      enemyOutput.innerHTML = "Generating…";
-      Promise.all([loadWeaponGen(), loadTalents()]).then(() => {
-        const cards = [];
-        tiers.forEach(t => {
-          for (let i = 0; i < t.n; i++) cards.push(renderEnemy(createEnemy(t), t));
-        });
-        enemyOutput.innerHTML = cards.join("");
-      });
+      const cards = [];
+      for (const tier of tiers) {
+        for (let i = 0; i < tier.n; i++) cards.push(renderEnemy(createEnemy(tier), tier));
+      }
+      document.getElementById("enemyOutput").innerHTML = cards.join("");
     }
-
-    /*────────────────  INIT  ────────────────────────────*/
-    genBtn.addEventListener('click', generateEnemies);
-
-
-  </script>
-  <script type="module">
-    import { generateWeapon } from '../../js/weapongen.js';
-    window.generateWeapon = generateWeapon;
-    document.addEventListener("DOMContentLoaded", () => {
-      const wpn = generateWeapon();
-      console.log(wpn);
-    });
+    document.getElementById("genBtn").addEventListener("click", generateEnemies);
   </script>
 </body>
 

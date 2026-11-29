@@ -6,6 +6,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Astral Axial Weapon Generator</title>
+  <script>
+    const currentLocation = new URL(location.href);
+    if (currentLocation.searchParams.get('edition') !== 'legacy') {
+      const forge = new URL('../../axial/geargen.html', currentLocation);
+      forge.search = currentLocation.search;
+      forge.searchParams.set('type', 'weapon');
+      forge.hash = currentLocation.hash;
+      location.replace(forge);
+    }
+  </script>
 
   <!-- original external stylesheet -->
   <link rel="stylesheet" href="../../css/styles.css" />
@@ -79,6 +89,7 @@
 
   <div class="container">
     <h1>Astral Axial Weapon Generator</h1>
+    <p>This is the earlier Astral Axial edition. <a href="../../axial/geargen.html?type=weapon">Generate weapons and gear for current Axial rules.</a></p>
 
     <div class="section">
       <label for="weaponCount">Generate: </label>

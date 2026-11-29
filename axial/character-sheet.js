@@ -20,7 +20,7 @@
   let powers = [];
   let inventory = [];
   let sourceCharacter = {};
-  let previousBaseHealth;
+  let previousBuildHealth;
 
   function el(tag, text, className) {
     const node = document.createElement(tag);
@@ -96,15 +96,18 @@
     if (typeof p === 'string') return {raw:p};
     if (p.raw) return p;
     const canonical = (window.AXIAL_POWER_LIBRARY || []).find(entry => entry.name === p.name);
+    const saved = p.description ?? p.desc;
+    const description = AxialPowerText.currentDescription(p) ?? canonical?.description ?? '';
     return {...canonical, ...p,
+      ...(canonical && saved !== undefined && saved !== description ? {body:canonical.body} : {}),
       cooldown:p.cooldown ?? p.cd ?? canonical?.cooldown ?? '',
       speed:p.speed ?? canonical?.speed ?? '',
-      description:p.description ?? p.desc ?? canonical?.description ?? ''
+      description
     };
   }
 
   function powerMeta(p) {
-    return [p.scope, titleCase(String(p.type || '')), p.cooldown, p.speed].filter(v => v !== '' && v != null).join(' · ');
+    return [AxialPowerText.scopeLabel(p), titleCase(String(p.type || '')), p.cooldown, p.speed].filter(v => v !== '' && v != null).join(' · ');
   }
 
   function closeEditor(id) {
@@ -400,16 +403,16 @@
     return powers.some(p => String(p.name || '').toLowerCase() === 'surging support') ? 10 : 5;
   }
 
-  function initialHealth() { return window.AxialCharacterRules.health(side('Fortitude'),side('Resolve'),number('age')).health; }
+  function buildHealth() { return AxialCharacterRules.health(side('Fortitude'),side('Resolve'),number('age')); }
 
   function adjustHealthForBuildChange() {
-    const base = initialHealth();
-    const oldMax = number('healthMax');
-    const newMax = Math.max(0, oldMax + base - previousBaseHealth);
-    const current = number('healthCurrent');
-    set('healthMax',newMax);
-    set('healthCurrent',current === oldMax ? newMax : Math.min(current,newMax));
-    previousBaseHealth = base;
+    const next = buildHealth();
+    const [current, maximum] = AxialCharacterRules.adjustHealth(
+      number('healthCurrent'), number('healthMax'), previousBuildHealth, next
+    );
+    set('healthMax', maximum);
+    set('healthCurrent', current);
+    previousBuildHealth = next;
     updateVitals();
   }
 
@@ -420,8 +423,8 @@
     byId('enc-warning').hidden = carried <= max;
     byId('surge-label').textContent = 'Surges (0–' + surgeMax() + ')';
     byId('surges').max = surgeMax();
-    byId('health-reference').textContent = 'Starting health: ' + initialHealth()
-      + ' (10 + Fortitude and Resolve die sizes, less 2 per full five years over 35). Record wounds and advancement in maximum health.';
+    byId('health-reference').textContent = 'Starting Health: ' + buildHealth().health
+      + ' (10 + 2 × [Fortitude die size + Resolve die size], less 2 at age 40 and every five years thereafter). Record Bolster increases and wound penalties separately in your injury notes and adjust maximum Health.';
   }
 
   function createSticky(note = {}) {
@@ -469,7 +472,7 @@
     })).filter(b => b.text.trim() || b.target.trim());
     identity.bonds = bonds.map(b => [b.type,b.target,b.text].filter(Boolean).join(' · ')).join('\n');
     return {
-      version:2, identity, bonds,
+      version:3, identity, bonds,
       skills:Object.fromEntries(skills.map(s => [s,value(s)])),
       stats:{
         strain:number('strain'), surges:number('surges'), supplies:number('supplies'), wealth:number('wealth'),
@@ -505,7 +508,7 @@
       return {key,years:parseInt(years,10),skillChoice:details.find(part => part.startsWith('Skill: '))?.slice(7),
         power:details.find(part => part.startsWith('Power: '))?.slice(7)};
     });
-    return {...sourceCharacter,...i,mains,skills:d.skills,talents:d.talents,powers:powers.map(p => p.raw ? {name:'Power',description:p.raw} : p),
+    return {...sourceCharacter,...i,healthRulesVersion:3,mains,skills:d.skills,talents:d.talents,powers:powers.map(p => p.raw ? {name:'Power',description:p.raw} : p),
       bonds:d.bonds,gear:inventory.map(o => objectStruct(o) + (o.equipped ? ' (equipped)' : '')),
       vitals:{...(sourceCharacter.vitals || {}),Health:s.health.join(' / '), Strain:s.strain + ' / 10', Surges:s.surges + ' / ' + surgeMax(),
         Supplies:s.supplies, Wealth:s.wealth, XP:i.xp, Wounds:s.wounds, Scars:s.scars, Encumbrance:s.enc.join(' / ')},
@@ -571,9 +574,21 @@
     set('age',i.age ?? 20);
     set('xp',i.xp ?? 0);
     skills.forEach(skill => set(skill,dieName(d.skills[skill])));
-    previousBaseHealth = initialHealth();
+    previousBuildHealth = buildHealth();
     ['strain','surges','supplies','wealth','wounds','scars'].forEach(id => set(id,s[id] ?? 0));
-    const hp = pair(s.health,[initialHealth(),initialHealth()]);
+    let hp = pair(s.health,[previousBuildHealth.health, previousBuildHealth.health]);
+    const oldBase = 10 + side('Fortitude') + side('Resolve');
+    const oldStart = Math.max(0, oldBase - previousBuildHealth.agePenalty);
+    // Version 2 saved the old formula. An unversioned generator export is identifiable
+    // by its full, old starting Health; preserve manually entered and unrecognized sheets.
+    const oldGenerator = d !== raw && !raw.healthRulesVersion && hp[0] === oldStart && hp[1] === oldStart;
+    if (oldGenerator && oldStart === 0 && !number('wounds') && !number('scars')) {
+      hp = [previousBuildHealth.health, previousBuildHealth.health];
+    } else if (s.health != null && (raw.version === 2 || oldGenerator) && hp[1] > 0) {
+      const alive = hp[0] > 0;
+      hp = AxialCharacterRules.adjustHealth(hp[0], hp[1], {...previousBuildHealth, base:oldBase}, previousBuildHealth);
+      if (!alive) hp[0] = 0;
+    }
     set('healthCurrent',hp[0]); set('healthMax',hp[1]);
     inventory = newGear;
     powers = newPowers;
@@ -642,8 +657,8 @@
   byId('wordBtn').onclick = () => finishEdits(() => window.AxialCharacterExport.word(printableSheet()));
   byId('printBtn').onclick = () => finishEdits(() => window.AxialCharacterExport.print(printableSheet()));
 
-  previousBaseHealth = initialHealth();
-  set('healthCurrent',previousBaseHealth); set('healthMax',previousBaseHealth);
+  previousBuildHealth = buildHealth();
+  set('healthCurrent',previousBuildHealth.health); set('healthMax',previousBuildHealth.health);
   updateVitals();
   // Keep a refresh on this history entry separate from a newly opened generator result.
   try {

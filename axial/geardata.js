@@ -1,7 +1,7 @@
 'use strict';
 // ==========================================================================
 // AXIAL GEAR FORGE — GAME DATA
-// Transcribed from the Axial rulebook (alpha), Section 2 (Objects),
+// Transcribed from the Axial rulebook, Section 2 (Objects),
 // Section 5.1 (Supplies), and Section 5.4 (Conditions).
 // Object struct:  Name | type, subtype | XdY+Z | (Skills, Range, Universal) | (Core, Extra) | Mass
 // ==========================================================================
@@ -15,7 +15,7 @@ const TAG_INFO = {
   'Damaged': 'The next time this object adds dice to a dice pool or would be used, it is destroyed afterwards.',
   'Dangerous': 'Complications while using this object can have wildly unintended side effects, at GM discretion.',
   'Consumable X': 'After X uses, this object is destroyed.',
-  'Consistent X': 'You may reroll X 1’s in this object’s dice pool. You must keep the new result.',
+  'Consistent X': 'After counting complications from the whole pool, cancel up to X before choosing consequences. Each contributing object applies its rating once per contest. Leave the dice as rolled. A consequence caused by failure alone still applies.',
   'Melee': 'Meant for use up close (0–2 m). Can be used against targets in the same zone as you.',
   'Near-range': 'Meant for targets you could throw a rock at (2–20 m): same zone or an adjacent zone.',
   'Long-range': 'Meant for targets 20–100 m away; up to 3 zones. Step down all your dice if used to attack a target in the same zone.',
@@ -46,8 +46,8 @@ const TAG_INFO = {
   'Loading|X': 'To use this weapon you must expend a use of special ammo X. Complications can still consume extra ammo.',
   'Throwable': 'You can throw this weapon to attack targets in the same zone or an adjacent zone.',
   'Versatile': 'This weapon can be used as a (Melee) weapon against targets in the same zone.',
-  'Quick': 'Attack as a medium move instead of a heavy move. Only one attack per turn. This weapon is one-handed.',
-  'Reload X': 'After an attack, this weapon cannot be used for X rounds. Medium moves reduce the wait by one round each.',
+  'Quick': 'You may Attack as a medium action instead of a heavy action. This one-handed weapon can make only one attack per turn.',
+  'Reload X': 'After an attack, wait X rounds before using this weapon again. Each medium action spent reloading reduces the wait by one round.',
   // Weapon extra tags
   'Forceful': 'Pushes an attack target into an adjacent zone on a success.',
   'Energized': 'Does not consume or require ammo. Complications may overheat it until end of your next turn; using it overheated gives (Damaged) after use.',
@@ -56,13 +56,13 @@ const TAG_INFO = {
   'Efficient': 'This weapon has a 50% chance to not consume ammo when it would consume ammo.',
   'Volatile': 'When you contest or attack with this weapon, step up all dice in your pool. Then roll the stepped-up weapon die and lose that much health.',
   'Shredding X': 'Remove the X smallest wearable/object dice from the defend pool of an opponent defending against this weapon.',
-  'Covering X': 'When you attack, that creature and its nearby allies step down X dice on their next ranged attack.',
+  'Covering X': 'After you Attack with this weapon, the target and its nearby allies step down X dice on their next attack using a Near-range, Long-range, or Far-range weapon.',
   'Suppressed': 'Makes little to no noise. Cannot be heard through closed doors/windows or by creatures over 2 zones away.',
-  'Explosive': 'Use the same attack roll against every creature in the target zone. Deal damage to each on a success. The GM may allow Resist Peril to avoid the attack.',
+  'Explosive': 'Choose one target in range and Attack once. The attack affects every creature in its zone, including allies and the attacker. Each can spend a light action on Parry to Defend against that total. Resolve damage and reduction separately for each hit. Pay costs and resolve complications once. A separate environmental peril can be met with Dodge to Resist Peril before it takes effect.',
   'Brutal': 'When you attack, also attack the closest creature to the contested creature with the same roll.',
   'Violent X': 'When you attack, count an additional X dice from your attack pool when calculating your total.',
   'Flaming X': 'On a successful attack, hit targets become enflamed X.',
-  'Poisoned X': 'Add +X to your attack total; damaged units become poisoned. After the attack pool is rolled, reduce X by one.',
+  'Poisoned X': 'Add the current X to your attack total. Each creature that takes damage becomes Poisoned. After resolving the attack, reduce X by 1 once, even on a block or zero damage and however many targets were affected. At 0 the coating is spent. Existing Poisoned conditions last until they end.',
   'Stunning': 'If you damage a creature with this weapon, roll 1d6; on a 6 they are stunned until the end of their next turn.',
   // Wearable tags
   'Gear': 'This wearable cannot add its object die to your defend pool.',
@@ -74,7 +74,7 @@ const TAG_INFO = {
   'Resistant X': 'Provides immunity to the X condition.',
   'Supporting X': 'Increases your encumbrance capacity by X mass.',
   // Tool tags
-  'Aid|X': 'Can always contribute its object die to a dice pool if a die for Talent X is also in that pool. Step up the die of Talent X.',
+  'Aid|X': 'When the named Talent is in the pool, this tool may contribute its object dice and step up that Talent once. Two different contributing Aid tools each step it up once. Roll the Talent die once at its final size.',
   'Supplies X': 'Outside combat, spend X Supplies to create this tool. The created tool loses the Supplies tag.',
   'Removable': 'A heavy action removes this attachment and its added tags. An object may have one removable attachment at a time.',
   'Permanent': 'Once installed, this attachment cannot be removed.',
@@ -683,6 +683,97 @@ const WEAPONS = {
   }
 };
 
+// Finishes describe only the surface. A modern firearm should not come out
+// made of coat lining, and a sling does not need a blade or a barrel.
+const EQUIPMENT_FINISHES = {
+  medieval: ['Guild-Marked', 'Hand-Finished', 'Maker-Stamped', 'Border-Issue', 'Crown-Marked', 'Ward-Marked'],
+  fantasy: ['Rune-Marked', 'Guild-Sealed', 'Dusk-Colored', 'Festival', 'Grey Court', 'Wayfarer’s'],
+  modern: ['Serial-Marked', 'Matte-Finish', 'Field-Issue', 'Limited-Run', 'Factory-Marked', 'Trade-Stamped'],
+  scifi: ['Lot-Coded', 'Dockyard-Issue', 'Colony-Pattern', 'Survey-Issue', 'Registry-Marked', 'Shift-Issue']
+};
+
+const RIGID_WEAPON_FINISHES = {
+  medieval: ['Armory-Marked', 'Maker-Signed', 'Hand-Polished', 'Blackened', 'Brass-Inlaid'],
+  fantasy: ['Rune-Inlaid', 'Silver-Marked', 'Storm-Etched', 'Maker-Signed', 'Night-Enameled'],
+  modern: ['Matte-Black', 'Nickel-Finished', 'Anodized', 'Bead-Blasted', 'Serial-Engraved'],
+  scifi: ['Ceramic-Finished', 'Salt-White', 'Serial-Etched', 'Dockyard-Blue', 'Carbon-Coated']
+};
+
+const WEAPON_PATTERNS = {
+  "longblade": [
+    { tag: "Piercing X", detail: "A narrow chase along the blade ends at the maker’s stamp. The matching mark on its case is almost worn away." },
+    { tag: "Forceful", detail: "Issued for the ring at the midsummer games. Three past champions have scratched their initials beside the grip." },
+  ],
+  "polearm": [
+    { tag: "Forceful", detail: "Numbered bands mark this as an old gate-guard issue. The last watch to own it painted over the number." },
+    { tag: "Stunning", detail: "A faded strip of referee’s cloth is still bound around the haft. Its owner kept it after leaving the tournament circuit." },
+  ],
+  "shortblade": [
+    { tag: "Piercing X", detail: "The case was made for a traveler. It holds the blade and a flat brass chit engraved with the address of its maker." },
+    { tag: "Stunning", detail: "Its old arena number is stamped twice, once by the maker and once by the official who checked it in." },
+  ],
+  "bludgeon": [
+    { tag: "Forceful", detail: "An old watch-house rack number shows beneath a newer coat of paint." },
+    { tag: "Stunning", detail: "The faded inspection seal belongs to a city watch that disbanded years ago." },
+  ],
+  "shield": [
+    { tag: "Forceful", detail: "The face still carries the outline of the bridge wardens’ crest. Someone polished the ward number away." },
+    { tag: "Stunning", detail: "An indent on the face interrupts a painted family tree halfway through its third generation." },
+  ],
+  "tension": [
+    { tag: "Consistent X", detail: "The last owner kept a record of competition scores inside the carrying case, right down to the day they finally won." },
+    { tag: "Piercing X", detail: "A hunting license from a long-closed preserve is folded inside the case." },
+  ],
+  "hurled": [
+    { tag: "Forceful", detail: "Number and owner’s initials are stamped in large letters so it can be returned after a match." },
+    { tag: "Stunning", detail: "A broad dash of bright color makes this easy for the attendants to find after an arena bout." },
+  ],
+  "sling": [
+    { tag: "Consistent X", detail: "A shepherd counted the passing seasons in stitches along its carrying pouch." },
+    { tag: "Forceful", detail: "The seller threw in a worn scoring token from the quarry games; its painted mark matches the one on the sling." },
+  ],
+  "handgun": [
+    { tag: "Consistent X", detail: "There is a space on the case for a department crest. Its square of unfaded lining is all that remains." },
+    { tag: "Efficient", detail: "The serial number also appears in the old quartermaster’s accounts, beside a long series of unusually small ammunition claims." },
+  ],
+  "shotgun": [
+    { tag: "Forceful", detail: "Three owners have signed the same issue slip. Each one crossed out the previous address but kept the name." },
+    { tag: "Covering X", detail: "The blue band identifies it as stores property. The inventory clerk who signed it out never signed it back in." },
+  ],
+  "rifle": [
+    { tag: "Consistent X", detail: "Its case still carries a competition scorecard, folded so only the winning round shows." },
+    { tag: "Covering X", detail: "A border post’s old issue number has been carefully picked out in white." },
+  ],
+  "emitter": [
+    { tag: "Stunning", detail: "A slate-blue cord marks this as an exhibition piece. The paper seal that once hung from it is gone." },
+    { tag: "Forceful", detail: "The case lining is stamped with the seal of a guild that specialized in moving things too large to lift." },
+  ],
+  "grenade": [
+    { tag: "Explosive", detail: "A raised lot mark lets the bearer tell this issue apart from other stores by touch." },
+    { tag: "Explosive", detail: "The batch mark is bright enough to read across a room. Whoever packed it checked the number twice." },
+  ],
+  "mass driver": [
+    { tag: "Forceful", detail: "The freight stamp on its case lists an entire abandoned outpost as the return address." },
+    { tag: "Piercing X", detail: "The ship that issued it is long gone. Its name survives on the property plate, followed by a hand-stamped replacement hull number." },
+  ],
+  "tethered-impact": [
+    { tag: "Forceful", detail: "The carrying case is lined in two colors. One belongs to an old tournament team, the other to its rival." },
+    { tag: "Stunning", detail: "A ring of prize tokens on the carrying case records a season spent on the exhibition circuit." },
+  ],
+  "artillery": [
+    { tag: "Covering X", detail: "An old muster roll is folded into the crew ledger. Each member of the original crew signed the cover." },
+    { tag: "Forceful", detail: "The inventory plate bears the name of a fort that appears only on old maps." },
+  ],
+  "trap": [
+    { tag: "Stunning", detail: "A survey tag ties it to a winter wildlife census. The final count is penciled on the back." },
+    { tag: "Forceful", detail: "The brass inventory tag still names the gatehouse whose stores it came from." },
+  ],
+  "natural": [
+    { tag: "Stunning", detail: "The wraps carry a faded crest from a local prize ring." },
+    { tag: "Forceful", detail: "A previous owner recorded every sanctioned bout with a neat line of ink inside the case." },
+  ],
+};
+
 // Relative weights of weapon subtypes per era (0/absent = unavailable)
 const ERA_WEAPON_WEIGHTS = {
   medieval: { longblade: 3, shortblade: 3, polearm: 3, bludgeon: 3, shield: 2, tension: 3, hurled: 2, sling: 1, 'tethered-impact': 1, trap: 1, natural: 1, artillery: .4 },
@@ -728,7 +819,9 @@ const WEARABLES = {
         { n: 'Bump Helmet', cls: 'armor', skills: ['Fortitude'], extras: ['Toughness X'] }
       ],
       scifi: [
-        { n: 'Vacuum Helm', cls: 'armor', skills: ['Fortitude'], extras: ['Resistant X', 'Toughness X'] },
+        { n: 'Vacuum Helm', cls: 'armor', skills: ['Fortitude'], extras: ['Toughness X', 'Protective'] },
+        { n: 'Surveyor’s Retinal Grid', cls: 'gear', implanted: true, skills: ['Sense', 'Precision'], aid: 'Cartography', extras: [], detail: 'Survey bearings appear at the edge of the wearer’s vision. A blink marks the reading for later transcription.' },
+        { n: 'Pilot’s Horizon Implant', cls: 'gear', implanted: true, skills: ['Sense', 'Agility'], aid: 'Piloting', extras: [], detail: 'A steady line remains in the wearer’s sight when the cockpit windows show only stars.' },
         { n: 'HUD Visor', cls: 'gear', skills: ['Sense'], extras: [] },
         { n: 'Neural Halo', cls: 'adorn', skills: ['Intellect'], extras: ['Resistant X'] },
         { n: 'Targeting Monocle', cls: 'gear', skills: ['Precision'], extras: [] },
@@ -756,7 +849,7 @@ const WEARABLES = {
         { n: 'Paracord Necklace', cls: 'adorn', skills: ['Artifice'], extras: [] }
       ],
       scifi: [
-        { n: 'Rebreather Collar', cls: 'gear', skills: ['Fortitude'], extras: ['Resistant X'] },
+        { n: 'Rebreather Collar', cls: 'gear', skills: ['Fortitude'], extras: ['Resistant Drowning'] },
         { n: 'Translator Torc', cls: 'adorn', skills: ['Charm'], extras: [] },
         { n: 'Med-Sensor Choker', cls: 'adorn', skills: ['Fortitude'], extras: [] }
       ]
@@ -788,17 +881,20 @@ const WEARABLES = {
     weight: 2,
     items: {
       medieval: [
+        { n: 'River Guide’s Chart Case', cls: 'gear', skills: ['Sense', 'Intellect'], aid: 'Navigation', extras: [], detail: 'A thumbwheel advances the river chart from one bend to the next without taking it out in the rain.' },
         { n: 'Traveler’s Cloak', cls: 'gear', skills: ['Fortitude'], extras: ['Resistant X'] },
         { n: 'Expedition Pack', cls: 'gear', skills: ['Fortitude'], extras: ['Supporting X'] },
         { n: 'Oilcloth Greatcloak', cls: 'gear', skills: ['Fortitude'], extras: ['Resistant X'] },
         { n: 'Porter’s Frame', cls: 'gear', skills: ['Might'], extras: ['Supporting X'] }
       ],
       fantasy: [
+        { n: 'Pilgrim’s Map Mantle', cls: 'gear', skills: ['Sense', 'Intellect'], aid: 'Navigation', extras: [], detail: 'Unfasten the left shoulder to spread a stitched chart across your lap. Roadside shrines are picked out in red.' },
         { n: 'Cloak of Whispers', cls: 'gear', skills: ['Agility'], extras: ['Resistant X'] },
         { n: 'Bottomless Satchel', cls: 'gear', skills: ['Artifice'], extras: ['Supporting X'] },
         { n: 'Spellward Mantle', cls: 'gear', skills: ['Resolve'], extras: ['Resistant X'] }
       ],
       modern: [
+        { n: 'Survey Satchel', cls: 'gear', skills: ['Sense', 'Precision'], aid: 'Cartography', extras: ['Supporting X'], detail: 'One side opens flat as a drawing board. A clear sleeve keeps the working map in view in the rain.' },
         { n: 'Rucksack', cls: 'gear', skills: ['Fortitude'], extras: ['Supporting X'] },
         { n: 'Armored Trench Coat', cls: 'armor', skills: ['Fortitude'], extras: ['Toughness X'] },
         { n: 'Hydration Pack', cls: 'gear', skills: ['Fortitude'], extras: [] }
@@ -882,6 +978,7 @@ const WEARABLES = {
       ],
       scifi: [
         { n: 'Servo Gauntlets', cls: 'gear', skills: ['Might'], extras: ['Supporting X'] },
+        { n: 'Tactile Gauge Implant', cls: 'gear', implanted: true, skills: ['Artifice', 'Precision'], aid: 'Engineering', extras: [], detail: 'Touch a fitting and its measurements register as a pattern against the fingertips.' },
         { n: 'Haptic Interface Gloves', cls: 'gear', skills: ['Precision'], extras: [] },
         { n: 'Med-Injector Vambrace', cls: 'gear', skills: ['Fortitude'], extras: [] }
       ]
@@ -958,6 +1055,8 @@ const WEARABLES = {
       scifi: [
         { n: 'Holo-Locket', cls: 'adorn', skills: ['Charm'], extras: [] },
         { n: 'Lucky Casino Chip', cls: 'adorn', skills: ['Resolve'], extras: [] },
+        { n: 'Subdermal Phrasebook', cls: 'gear', implanted: true, skills: ['Sense', 'Intellect'], aid: 'Linguistics', extras: [], detail: 'The wearer singles out a word in a conversation and feels its stored pronunciation against the jaw.' },
+        { n: 'Shiftkeeper’s Signet', cls: 'adorn', skills: ['Presence'], extras: [], detail: 'A ring of tiny enamel stars records the crews that have entrusted its bearer with the night watch.' },
         { n: 'Subdermal Ward Chip', cls: 'adorn', skills: ['Resolve'], extras: ['Resistant X'], implanted: true },
         { n: 'Ship Bolt on a Cord', cls: 'adorn', skills: ['Resolve'], extras: [] },
         { n: 'Cracked Memory Crystal', cls: 'adorn', skills: ['Intellect'], extras: [] }
@@ -969,6 +1068,11 @@ const WEARABLES = {
 // ---------- Tools ----------
 // Each tool aids a Talent (Aid|X steps that talent's die up). skills = object skill tags.
 const TOOLS = [
+  { talent: 'Tracking', skills: ['Sense', 'Precision'], mass: 1, consumable: true, names: { medieval: 'Tracker’s Chalk Cakes', fantasy: 'Waymark Dust', modern: 'Track Casting Packets', scifi: 'Print-Lift Film' }, detail: 'Takes an impression that survives the journey back, so the party can compare two sets of tracks side by side.' },
+  { talent: 'Tailoring', skills: ['Artifice', 'Precision'], mass: 1, consumable: true, names: { medieval: 'Canvas Patch Roll', fantasy: 'Self-Threading Patches', modern: 'Seam Repair Envelopes', scifi: 'Suit Seam Patches' }, detail: 'Each patch comes with enough backing to bridge a torn seam without taking the whole garment apart.' },
+  { talent: 'Cartography', skills: ['Precision', 'Sense'], mass: 1, consumable: true, names: { medieval: 'Gridded Vellum Leaves', fantasy: 'Surveyor’s Silverleaf', modern: 'Waterproof Survey Sheets', scifi: 'Terrain Transfer Foil' }, detail: 'The grid takes a rubbing of fine relief. Adjacent sheets line up along numbered margins.' },
+  { talent: 'Medicine', skills: ['Precision', 'Sense'], mass: 1, names: { medieval: 'Healer’s Listening Cup', fantasy: 'Pulse Chime', modern: 'Folding Stethoscope', scifi: 'Contact Vitals Reader' }, detail: 'Helps the examiner follow changes in a patient’s breathing from one reading to the next.' },
+  { talent: 'Logistics', skills: ['Intellect', 'Sense'], mass: 1, names: { medieval: 'Porter’s Tally Sticks', fantasy: 'Weighmaster’s Paired Tokens', modern: 'Freight Tally Board', scifi: 'Manifest Reader' }, detail: 'Pairs the outgoing tally with a second record at the destination. A missing load leaves an immediately visible gap.' },
   { talent: 'Lockpicking', skills: ['Precision', 'Agility'], mass: 1, names: { medieval: 'Tumbler Picks', fantasy: 'Whispering Picks', modern: 'Lockpick Set', scifi: 'Electronic Bypass Kit' } },
   { talent: 'Medicine', skills: ['Intellect', 'Precision'], mass: 2, consumable: true, names: { medieval: 'Chirurgeon’s Satchel', fantasy: 'Healer’s Poultice Kit', modern: 'Trauma Kit', scifi: 'Auto-Medic Module' } },
   { talent: 'Hacking', skills: ['Intellect', 'Artifice'], mass: 2, eras: ['modern', 'scifi'], names: { modern: 'Penetration Laptop Rig', scifi: 'Intrusion Deck' } },
@@ -1005,61 +1109,52 @@ const TOOLS = [
   { talent: 'Deception', skills: ['Charm', 'Intellect'], mass: 1, names: { medieval: 'Forger’s Seal Kit', fantasy: 'Liar’s Quill', modern: 'Forged Papers Portfolio', scifi: 'Spoofed Ident Chits' } }
 ];
 
+// Ordinary objects use the short name-and-Mass struct from §2.1.
+const ORDINARY_GEAR = {
+  'Travel gear': {
+    medieval: [['Oiled Map Tube', 1], ['Canvas Bedroll', 3], ['Pewter Travel Cup', 1]],
+    fantasy: [['Lantern-Shaped Tent Pegs', 1], ['Pilgrim’s Rain Fly', 2], ['Waxed Mushroom Pannier', 2]],
+    modern: [['Waterproof Map Sleeve', 1], ['Folding Camp Stool', 2], ['Insulated Flask', 1]],
+    scifi: [['Cabin Sleep Sling', 2], ['Sample Transfer Pouch', 1], ['Tethered Drinking Bulb', 1]]
+  },
+  'Trade goods': {
+    medieval: [['Dyer’s Indigo Cakes', 2], ['Bundle of Sailcloth', 4], ['Cooper’s Brass Measures', 2]],
+    fantasy: [['Bolt of Festival Silk', 3], ['Glaziers’ Color Samples', 1], ['Painted Salt Tiles', 2]],
+    modern: [['Textile Swatch Roll', 1], ['Sealed Coffee Tin', 2], ['Reclaimed Copper Spool', 3]],
+    scifi: [['Bioceramic Sample Tiles', 2], ['Bolt of Pressure Lining', 3], ['Habitat Seed Lot', 1]]
+  },
+  'Personal effects': {
+    medieval: [['Pilgrim’s Lead Token', 1], ['Carved Draughts Set', 1], ['Folded Letter of Passage', 1]],
+    fantasy: [['Festival Mask', 1], ['Shrine Rubbing', 1], ['Deck of Painted Fortunes', 1]],
+    modern: [['Annotated Rail Timetable', 1], ['Faded Crew Photograph', 1], ['Brass Locker Key', 1]],
+    scifi: [['Retired Dock Pass', 1], ['Memorial Audio Wafer', 1], ['Handwritten Transit Almanac', 1]]
+  }
+};
+
 // ---------- Legendary "Special" abilities ----------
 const SPECIALS = {
   weapon: [
-    'Once per combat, when you roll a complication on an attack with this weapon, you may negate that complication.',
-    'When you reduce a creature to 0 health with this weapon, gain a surge.',
-    'Once per session, declare a perfect strike: treat every die in your attack pool as if it rolled its maximum.',
-    'The first attack you make with this weapon each combat counts one additional die toward its total.',
-    'While you hold this weapon, step up your Skill dice on contests to intimidate.',
-    'Once per combat, after seeing your attack roll, you may reroll the weapon’s object dice and keep the better result.',
-    'This weapon cannot gain the (Damaged) tag while you are above half health.',
-    'When an enemy in your zone attacks an ally, you may make one free attack against them per round.',
-    'Complications on attacks with this weapon may never harm its wielder or their allies.',
-    'On a successful attack, you may choose to push yourself one zone instead of the target.',
-    'When you roll the maximum on this weapon’s object die, the attack ignores all damage reduction.',
-    'Once per combat, you may attack a target one range band beyond this weapon’s listed range without penalty.',
-    'Attacks with this weapon against creatures larger than you count one additional die toward their total.',
-    'This weapon never consumes ammo on attacks that fail.',
-    'Once per combat, when you damage a creature, choose one: they drop a held object, or they are pushed one zone.',
-    'The first time each session this weapon would gain the (Damaged) tag, it does not.',
-    'While you hold this weapon, you may add its object die to your defend pool.',
-    'Once per session, when an attack with this weapon fails, you may immediately attack a different target with the same roll.'
+    'Once per encounter, after you roll this weapon’s object dice for an Attack, you may reroll one of those dice. Keep the new result.',
+    'Once per encounter, when your Attack deals damage, you may have the target drop one object it holds.',
+    'Once per session, when this weapon would gain (Damaged), you may keep it intact instead.',
+    'Once per encounter, before rolling an Attack with this weapon, you may reduce the Strain penalty on that roll by 1, to a minimum of 0. Your current Strain does not change.'
   ],
   wearable: [
-    'The first time each combat you would gain a wound, roll 1d6; on a 5 or 6, you do not.',
-    'Once per session, ignore the Strain penalty on a single contest roll.',
-    'Once per combat, when an ally in your zone takes damage, you may take that damage instead.',
-    'While equipped, you always act first among tied initiative totals.',
-    'Once per session, you may recover as if you had a full night’s rest during a short pause.',
-    'While equipped, treat your encumbrance as 5 lower for all purposes.',
-    'When you spend a surge while wearing this, roll 1d6; on a 6 the surge is not expended.',
-    'Once per combat, when your defend pool fails, add this wearable’s die rolled at maximum to your total.',
-    'Once per session, when you would be reduced to 0 health, you are instead reduced to 1.',
-    'While equipped, complications cannot cause you to drop held objects.',
-    'Once per combat, you may move one zone when an enemy enters your zone, before they act.',
-    'While equipped, you are never caught off guard: you may always defend with your full pool.',
-    'Once per session, reroll any one die in a pool that includes this wearable’s die; keep the new result.',
-    'While equipped, the first condition you would gain each combat is delayed until the end of your next turn.'
+    'Once per encounter, when an ally in your zone takes damage, you may take that damage in their place.',
+    'Once per session, when you spend a Surge while wearing this object, roll 1d6. On a 6, keep the Surge.',
+    'Once per encounter, when a complication would make you drop an object you carry, you may keep hold of it.',
+    'Once per session, before rolling a contest, you may ignore your Strain penalty for that contest.'
   ],
   tool: [
-    'When this tool aids a contest, complications cannot destroy or damage it.',
-    'Once per session, automatically succeed a non-combat contest in which this tool’s talent applies.',
-    'When you use this tool during a recover, one ally also reduces their Strain by 1.',
-    'This tool counts as any mundane kit of its type from any era — it always has the right part.',
-    'Once per session, this tool may aid a contest even when its talent is not in the dice pool.',
-    'When you roll a 1 on this tool’s die, you may reroll it once per contest.',
-    'When this tool aids a contest and you still fail, you learn one true, useful fact about what success would have required.',
-    'Once per session, this tool produces exactly the mundane consumable you need, in small quantity.',
-    'Contests aided by this tool cannot be made harder by poor working conditions.',
-    'This tool’s die can never be removed from a dice pool by an opponent’s effect.',
-    'When you recover, you may service this tool: step up its object die for the next contest it aids.'
+    'Once per encounter, after rolling this tool’s object dice, you may reroll one of those dice. Keep the new result.',
+    'Once per session, when a contest using this tool fails, ask the GM what else you would need to finish the job. The GM answers truthfully.',
+    'Once per session, when a complication would damage this tool or destroy it, you may keep it intact.',
+    'When you finish Recover, you may service this tool. Step up its object dice for the next contest it aids, then return them to their listed size.'
   ]
 };
 
 // Trap deployment text (traps are placed, then trigger)
-const TRAP_SPECIAL = 'Deployed as a heavy move. The trap attacks the first valid creature that enters its space, using the dice and tags above.';
+const TRAP_SPECIAL = 'Spend a heavy action to set the trap in your zone. When the next creature enters its space, resolve one Attack using the listed Skills, object dice, and tags. Expend its use when it triggers.';
 
 // ---------- Era + type display metadata ----------
 const ERAS = {
@@ -1078,17 +1173,19 @@ const TYPES = {
 
 // Attachment tags transfer to the host. Blank subtype fits any object.
 const ATTACHMENTS = [
+  { subtype: 'shield', mount: 'Removable', grants: 'Protective', names: ['Sacrificial Facing', 'Warding Boss', 'Replaceable Shield Facing', 'Ablative Shield Tile'] },
+  { subtype: 'belt', mount: 'Removable', grants: 'Supporting X', names: ['Porter’s Loops', 'Bearer’s Sash', 'Load Pouch', 'Cargo Clip Rail'] },
   { subtype: '', mount: 'Removable', grants: 'Ornate', names: ['Heraldic Badge', 'Enamel Sigil', 'Engraved Emblem', 'Holographic Crest'] },
   { subtype: '', mount: 'Permanent', grants: 'Consistent X', names: ['Maker’s Inlay', 'Steadying Rune', 'Precision Fitting', 'Calibration Lattice'] },
   { subtype: 'chest', mount: 'Removable', grants: 'Toughness X', names: ['Quilted Liner', 'Stoneweave Liner', 'Vest Insert', 'Impact Liner'] },
   { subtype: 'back', mount: 'Permanent', grants: 'Supporting X', names: ['Pack Frame', 'Willowbone Frame', 'Load Frame', 'Load-Bearing Spine'] },
   { subtype: 'head', mount: 'Removable', grants: 'Protective', names: ['Padded Coif', 'Warding Veil', 'Helmet Liner', 'Ablative Shell'] },
-  { subtype: 'feet', mount: 'Permanent', grants: 'Resistant X', names: ['Reinforced Soles', 'Warded Soles', 'Insulated Soles', 'Protective Boot Seals'] }
+  { subtype: 'feet', mount: 'Permanent', grants: 'Consistent X', names: ['Studded Soles', 'Pathfinder Soles', 'Grip Soles', 'Traction Soles'] }
 ];
 
 // Section 5.1. A missing type or die is intentional in an abbreviated struct.
 const SUPPLY_OBJECTS = [
-  { name: 'Ration', cost: 2, tags: ['Consumable 1', 'Special'], mass: 1, special: 'Feeds an average adventuring party for one day.' },
+  { name: 'Ration', cost: 2, tags: ['Consumable 1', 'Special'], mass: 1, special: 'Feeds the average adventuring party for one day, including the night’s rest.' },
   { name: '50ft Rope Coil', cost: 1, type: 'tool', die: 6, tags: ['Consistent 1'], core: ['Aid|Climbing'], mass: 2 },
   { name: 'Bandages', cost: 1, type: 'tool', die: 4, core: ['Aid|Medicine', 'Consumable 1'], mass: 1 },
   { name: 'Camp Gear', cost: 3, type: 'tool', die: 6, tags: ['Consumable 3'], core: ['Aid|Bushcraft', 'Aid|Fishing'], mass: 5 },

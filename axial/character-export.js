@@ -96,7 +96,8 @@ window.AxialCharacterExport = (() => {
     heading('Powers');
     if (c.powers?.length) {
       for (const p of c.powers) {
-        const fields = [p.scope === 'Starship' && p.scope, p.type, p.cooldown, p.speed].filter(Boolean);
+        const scope = AxialPowerText.scopeLabel(p);
+        const fields = [scope !== 'Core' && scope, p.type, p.cooldown, p.speed].filter(Boolean);
         blocks.push({ kind: 'power', text: p.name, metadata: fields.join(' | ') });
         const rich = window.AxialPowerText?.blocks(p) ||
           paragraphs(p.description).map(text => ({ kind: 'p', runs: [{ text }] }));

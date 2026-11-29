@@ -128,7 +128,6 @@
     'I Was Never Here': 'Criminal,Stealth,Lockpicking,Sleight of Hand',
     'Payment in Kind': 'Merchant,Negotiation,Appraisal,Charm',
     'Jury-Rigged': 'Salvager,Technologist,Artisan,Engineering,Artifice',
-    'A Better Mousetrap': 'Artisan,Technologist,Engineering,Artifice,Sense',
     Firebreak: 'Salvager,Construction,Artifice,Sense',
     'Not One Step Further': 'Enforcer,Shield,Might,Resolve',
     Overwatch: 'Rifle,Tension,Shotgun,Tactics,Precision',
@@ -162,7 +161,7 @@
       'Blot out the Sun': 'Spend an Ammo to follow a long- or far-range attack with another attack.',
       Discombobulate: 'After a successful attack, trade 1 Strain for extra damage from your Intellect die.',
       'Punch God': 'Step up all dice twice when you stand against overwhelming odds.',
-      'Shoot First': 'Take an extra attacking turn at the very start of combat.',
+      'Shoot First': 'After the opening action, take an extra attacking turn as the first turn of combat.',
       'Volta Gloria': 'Enter combat without surges and you immediately gain one.',
       'Devilish Po': 'Prepare to take three heavy actions on your next turn.',
       'I Am Vengeance': 'Give a same-zone attack the Brutal and Violent bonuses.',
@@ -176,10 +175,10 @@
       'Hold My Drink': 'Use the surroundings for a stunt that can reposition allies or set up an attack.',
       Magnum: 'Spend an extra Ammo on a qualifying handgun shot to count four attack dice and reduce cover.',
       Zwerchau: 'A damaging melee counterattack can cancel your opponent’s incoming attack.',
-      'Pillar Of Flame': 'Turn an available source of significant fire into a short-lived zone hazard.',
+      'Pillar Of Flame': 'Set a zone ablaze. Creatures caught in it may declare Resist Peril to avoid Enflamed.',
       'Steel Chair': 'Use a loose object for a single attack that can stun, reposition, or disarm.',
       Luchador: 'Contest Might and Agility to throw, slow, disarm, or damage a creature in reach.',
-      'Final Destination': 'Follow a narrowly avoided environmental danger with a plausible secondary hazard.',
+      'Final Destination': 'Follow a narrowly avoided hazard with another. The target may declare Resist Peril before it takes effect.',
       'Not One Step Further': 'Contest Might and Resolve to block an enemy at a passage.',
       Overwatch: 'Ready a ranged attack to cover a visible zone until your next turn.'
     },
@@ -190,7 +189,7 @@
       'Unbreakable Mind': 'Your Resolve die can reinforce both defense and resisting peril.',
       'Iron-Willed': 'A further Strain increase at 5 or higher can become relief and a surge.',
       'Frantic Parry': 'Trade 1d4 Strain to avoid losing health from damage.',
-      'Dumb Luck': 'Taking a risk can earn a surge when you successfully resist peril.',
+      'Dumb Luck': 'Gain a Surge when you succeed at Resist Peril. On a failure, take 1 Strain.',
       'Glancing Blow': 'Your Toughness wearables also qualify as Protective.',
       Juggernaut: 'Three qualifying heavy wearables let you step up your armor dice on defense.',
       'Sage Knight': 'An hour of quiet meditation after battle removes 1d4 Strain.',
@@ -236,7 +235,7 @@
       'Would You Like To Know More?': 'Use a public message to spread a claim, recruit support, or divert attention.',
       'The Fine Print': 'Identify a costly or overlooked term and step up two dice when you next negotiate or exploit that issue.',
       'No One Important': 'Contest Charm and Presence to pass unnoticed during routine scrutiny.',
-      'Payment in Kind': 'Negotiate a favor you can deliver when Wealth alone cannot cover a purchase.',
+      'Payment in Kind': 'Offer a favor when Wealth falls short. On a successful negotiation, take the object and write a Bond naming the seller and your promise.',
       'The Show Must Go On': 'Hold an audience’s attention so an ally can take a discreet action.',
       'Inside Man': 'Establish a contact inside a familiar organization and ask for limited help.'
     },
@@ -258,7 +257,6 @@
       'The Cake Is A Lie': 'Manipulating AI-controlled technology steps up a die and eases Strain.',
       'Percussive Maintenance': 'Use Artifice and Might to keep a damaged object working for an encounter.',
       'Jury-Rigged': 'Spend one Supplies to improvise a d6 tool for a Practical Talent until the encounter ends.',
-      'A Better Mousetrap': 'Build a zone trap whose difficulty comes from your Artifice and Sense contest.',
       Firebreak: 'Use Artifice, Sense, and equipment to contain a spreading hazard for two rounds.'
     },
     'Party support': {
@@ -318,11 +316,18 @@
       if (experts[power.name] && Array.isArray(stored)) choice = stored.join(', ');
       if (power.name === 'Jack Of All Trades' && stored?.name) choice = stored.category + ' · ' + stored.name;
       if (power.name === 'A Debt Worth Keeping' && stored) {
-        choice = state.bonds?.find(bond => bond.id === stored && bond.type === 'Favor')?.text || '';
+        choice = state.bonds?.find(bond => bond.id === stored)?.text || '';
       }
       result.push({ ...power, choice });
     }
     return result;
+  }
+
+  function startingChoices(state, granted = []) {
+    const grantedNames = new Set(granted.map(normalize));
+    const chosen = selected(state, granted).filter(power => power.scope === 'Core' && !grantedNames.has(normalize(power.name))).length;
+    const target = Number.isSafeInteger(state.startingPowerCount) && state.startingPowerCount >= 0 ? state.startingPowerCount : 3;
+    return { chosen, target };
   }
 
   function talentGrants(state, granted = []) {
@@ -362,14 +367,12 @@
       if (/\bToughness \d+/i.test(item)) add('gear', 'Toughness', 9, name);
       if (subtype && /\bhandgun\b/i.test(subtype[1]) && /\b(?:Ammo|Loading)\b/i.test(item)) add('gear', 'qualifying handgun', 5, name);
     }
-    const spaceBuild = evidence.some(e => ['piloting', 'gunnery'].includes(e.key)) ||
-      state.setting === 'Science Fiction' || state.gearSetting === 'Science Fiction';
     const taken = new Set(selected(state, granted).map(p => p.name));
     const matches = [];
     for (const power of library) {
       const use = purpose.get(normalize(power.name));
       if (taken.has(power.name) || (focus && use?.focus !== focus)) continue;
-      if (power.scope === 'Starship' && !spaceBuild && focus !== 'Starship operations') continue;
+      if (power.scope === 'Starship' && focus !== 'Starship operations') continue;
       const keys = [...(matchKeys.get(normalize(power.name)) || [])];
       if (power.name === 'Glancing Blow') keys.push('toughness');
       if (power.name === 'Magnum') keys.push('qualifying handgun');
@@ -418,7 +421,7 @@
 
   function heading(power) {
     const meta = [power.type, power.cooldown, power.speed].filter(Boolean).join(' · ');
-    return power.scope === 'Starship' ? 'Starship · ' + meta : meta;
+    return power.scope === 'Starship' ? 'Starship (unfinished appendix) · ' + meta : meta;
   }
 
   function entry(power, badge = '') {
@@ -450,7 +453,7 @@
     const { state, granted = [], talents = {}, talentCatalog = {}, onChange = () => {} } = context;
     state.powers ||= [];
     state.powerChoices ||= {};
-    const view = browsing.get(state) || { search: '', type: 'All types', scope: 'All rules', cadence: 'Any frequency', focus: 'Any playstyle', page: 0, expanded: new Set() };
+    const view = browsing.get(state) || { search: '', type: 'All types', scope: 'Core', cadence: 'Any frequency', focus: 'Any playstyle', page: 0, expanded: new Set() };
     browsing.set(state, view);
     const grantedNames = new Set(granted.map(name => find(name)?.name));
     const sheet = element('div');
@@ -477,8 +480,20 @@
     filters.append(field('Search powers', search), field('Type', type), field('Rule set', scope), field('Cooldown', cadence));
     browse.append(element('h3', '', 'Power library'), filters, count, groups);
     const rule = element('p', 'rules-note',
-      'Diplomats gain a power from their lifepath. Additional powers normally cost 4 XP each during advancement. Add any powers your character has earned or your GM has granted.');
-    container.replaceChildren(rule, sheet, recs, browse, announcement);
+      'Choose three starting Powers from §4.3, or the number your GM sets before anyone chooses. A lifepath Power is additional. After character creation, learning a new Power costs 4 XP. Starship Powers are in unfinished Appendix A.4.');
+    const frequency = element('p', 'rules-note',
+      'An encounter Power refreshes when the GM announces a new encounter. Recover refreshes recovery Powers. When you Make Camp, each resting character may refresh one expended recovery Power. Use a named Power once per triggering event, subject to its cooldown. Different eligible Powers can respond to the same event if you can pay their costs. An active effect cannot stack with itself unless the Power expressly allows it.');
+    const campaignCount = element('input');
+    campaignCount.type = 'number';
+    campaignCount.min = '0';
+    campaignCount.step = '1';
+    campaignCount.value = String(startingChoices(state, granted).target);
+    campaignCount.addEventListener('change', () => {
+      if (Number.isSafeInteger(campaignCount.valueAsNumber) && campaignCount.valueAsNumber >= 0) state.startingPowerCount = campaignCount.valueAsNumber;
+      campaignCount.value = String(startingChoices(state, granted).target);
+      notify();
+    });
+    container.replaceChildren(rule, field('Starting Powers set by the GM', campaignCount), sheet, recs, browse, frequency, announcement);
 
     function notify() {
       onChange();
@@ -582,18 +597,19 @@
         const list = select([], '');
         list.add(new Option('Choose a favor you owe', ''));
         for (const bond of state.bonds || []) {
-          if (bond.type === 'Favor' && bond.text.trim()) list.add(new Option(bond.text, bondId(bond, state)));
+          if (bond.text.trim()) list.add(new Option(bond.text, bondId(bond, state)));
         }
         list.value = state.powerChoices[power.name] || '';
         list.addEventListener('change', () => { state.powerChoices[power.name] = list.value; onChange(); });
-        return field('Favor bond', list);
+        return field('Bond describing a favor you owe', list);
       }
       return null;
     }
 
     function renderSheet(powers) {
       sheet.replaceChildren(element('h3', '', 'Powers on your sheet'));
-      if (!powers.length) sheet.append(element('p', 'rules-note', 'No powers selected.'));
+      const { chosen, target } = startingChoices(state, granted);
+      sheet.append(element('p', 'rules-note', chosen + ' of ' + target + ' starting Powers chosen. Lifepath Powers are counted separately.'));
       for (const power of powers) {
         const grantedHere = grantedNames.has(power.name);
         const row = entry(power, grantedHere ? 'Lifepath' : '');
@@ -663,7 +679,7 @@
         header.append(element('strong', '', name), element('span', '', members.length));
         group.append(header);
         const previewSize = 4;
-        const preview = !words.length && type.value === 'All types' && scope.value === 'All rules' && cadence.value === 'Any frequency' && members.length > previewSize;
+        const preview = !words.length && type.value === 'All types' && scope.value !== 'Starship' && cadence.value === 'Any frequency' && members.length > previewSize;
         const toggle = button('', () => {
           if (view.expanded.has(name)) view.expanded.delete(name);
           else view.expanded.add(name);
@@ -728,7 +744,7 @@
     state.bonds ||= [];
     const rows = element('div');
     const rule = element('p', 'rules-note',
-      'Write one bond for each other party member and one for an important NPC from your backstory. A bond can be a favor, a friend, or a foe.');
+      'Write one Bond with each other player character and one with an important NPC. Name the person, what happened between you, and what you owe, expect, fear, want, or intend to do about it. The writing prompts below are optional. At session end, write a new Bond. When the GM agrees a Bond is fulfilled, has run its course, or no longer applies, remove it and gain a Surge.');
     const changed = () => { onChange(); refreshFavorOptions.get(state)?.(); };
     const add = button('Add bond', () => {
       state.bonds.push({ type: 'Friend', text: '' });
@@ -747,7 +763,7 @@
         const prompt = select([], '');
         const text = element('textarea');
         text.value = bond.text;
-        text.placeholder = 'Who is the bond with? What ties you to them?';
+        text.placeholder = 'Who is this about, and what will you do because of them?';
         function fillPrompts() {
           prompt.replaceChildren(new Option('Choose a prompt', ''), ...prompts[type.value].map(p => new Option(p, p)));
         }
@@ -779,5 +795,5 @@
     render();
   }
 
-  window.AxialPowerPicker = { find, selected, recommend, talentGrants, mount, mountBonds };
+  window.AxialPowerPicker = { find, selected, recommend, talentGrants, startingChoices, mount, mountBonds };
 })();

@@ -71,7 +71,7 @@
           <label>Encumbrance (mass)<output id="encumbrance"></output></label>
         </div>
         <p id="health-reference" class="hint"></p>
-        <p id="enc-warning" role="status" class="warning" hidden>Over capacity. You cannot act in combat and step down all dice.</p>
+        <p id="enc-warning" role="status" class="warning" hidden>Over capacity. Step down every die in your pools. You cannot take combat actions. On your turn you may set down a carried object or pass it to a willing creature within reach with a free hand, at no action cost. Once within capacity, use your remaining actions. Equipment that takes an action to remove still takes that action.</p>
         <details>
           <summary>Encumbrance adjustments</summary>
           <p class="hint">Inventory mass and Supplies count toward carried mass. Base capacity is five times the sum of your Fortitude, Might and Resolve die sizes. Equipped objects with Supporting add capacity.</p>
@@ -87,9 +87,10 @@
           <label>Wounds<input id="wounds" type="number" min="0" value="0"></label>
           <label>Scars<input id="scars" type="number" min="0" value="0"></label>
           <label class="wide">Injuries and effects<textarea id="injuryNotes" rows="2" placeholder="Record each wound, its maximum health penalty and any other effects."></textarea></label>
-          <label class="wide">Conditions<textarea id="conditions" rows="2" placeholder="Condition, level and duration"></textarea></label>
+          <label class="wide">Conditions<textarea id="conditions" rows="2" placeholder="Condition, level, duration and when it started (20 seconds = 1 round)"></textarea></label>
         </div>
-        <p class="hint">Apply each wound’s penalty to maximum health. Scars count toward the five-wound limit.</p>
+        <p class="hint">Damage that takes you to 0 Health causes one wound. If you survive, return to 1 Health. Apply the wound’s penalty to maximum Health and raise Strain to its new minimum if necessary. Crossing 10 Strain causes one wound, leaves you at 1 Health if you survive, and resets Strain to the wound minimum. Taking a wound or scar when five slots are already filled, or a wound reducing maximum Health to 0, is fatal.</p>
+        <p class="hint">After a week of rest, food, shelter and suitable medical care, heal one wound. Remove its effects and restore its Health penalty to both maximum and current Health, up to the restored maximum. Lower the Strain minimum by the amount the wound added. Current Strain stays where it is. With ordinary care, roll 1d6. On 1–3, keep a scar in that slot. On 4–6, clear it. Exceptional care clears the slot without a roll.</p>
       </section>
       <section>
         <h2>Talents</h2>
@@ -98,7 +99,7 @@
       </section>
       <section>
         <h2>Bonds</h2>
-        <p class="hint">Record one bond for each party member and one for an important NPC. When a bond has run its course and the GM agrees, remove it and gain a surge.</p>
+        <p class="hint">Write one Bond with each other player character and one with an important NPC. Name the person, what happened, and what you owe, want, or intend to do. At session end, resolve Bonds with the GM, gain a Surge for each you remove, and write a new Bond.</p>
         <div id="bonds" class="entries"></div>
         <button type="button" id="add-bond">Add bond</button>
       </section>

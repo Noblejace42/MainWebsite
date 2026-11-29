@@ -298,7 +298,7 @@ globalThis.SystemTables = {
     '{a} and {b} disagree over responsibility for maintaining a shared beacon.',
     '{a} is considering consolidation with {b}; the savings would come at the cost of independence.'
   ];
-  // Section 8, Ship Hulls. A vessel's description is independent of its rules hull.
+  // Appendix A.1, Ship Hulls. A vessel's description is independent of its rules hull.
   t.shipHulls = {
     'Light Shuttle': {health: 16, hardpoints: 3, utility: 8, speed: 3, class: 'Light', crew: 6, advanced: 3},
     'Free Merchant': {health: 28, hardpoints: 5, utility: 12, speed: 3, class: 'Light', crew: 8, advanced: 4},

@@ -183,7 +183,7 @@
     }
 
     select:focus { outline: none; border-color: var(--border-bright); }
-    select option { background: #0a1020; }
+    select option, select optgroup { background: #0a1020; }
 
     /* ===== BUTTONS ===== */
     .btn {
@@ -357,9 +357,10 @@
         <summary>Using gear in play</summary>
         <dl>
           <dt>Object dice</dt><dd>In 3d8+1, roll three d8s and add 1 to the contest total. Simple items may list only a name and mass. Use exactly two Skill dice in a contest, justifying any skills the object leaves open. The second 1 rolled causes a complication, as does each additional 1.</dd>
-          <dt>Weapons</dt><dd>A weapon takes two free hands unless it has Quick. Its range tag determines which zones it can reach.</dd>
-          <dt>Wearables</dt><dd>Equipping one takes a heavy move, or a medium move for a trinket. Equip one per subtype, except up to five trinkets. Equipped wearables contribute to Defend unless tagged Gear.</dd>
-          <dt>Tools</dt><dd>Add a tool’s dice when you can justify its relevance. An Aid tag steps up the named Talent and lets the tool contribute whenever that Talent is in the pool.</dd>
+          <dt>Weapons</dt><dd>Choose a target in range and Attack with the weapon’s two Skills, object dice and relevant Talents, including the Combat Talent matching its subtype. A weapon takes two hands unless it has Quick. Each target may spend a light action on Parry to Defend. A tie blocks the attack. On a hit, apply the attack total plus damage bonuses and then reduction. Resolve costs and complications once, even on a block. The attacker chooses the first applicable complication from the Attack list. The GM chooses each further complication from the second list (§1.4).</dd>
+          <dt>Wearables</dt><dd>Equipping one takes a heavy action, or a medium action for a trinket. Equip one per subtype, except up to five trinkets. Only equipped wearables can contribute. Gear cannot add its dice to Defend. A shield with a wearable function must be ready to use.</dd>
+          <dt>Tools</dt><dd>Add a tool’s dice when you can justify its relevance. Each different contributing Aid tool steps up the named Talent once. Roll the Talent die once at its final size.</dd>
+          <dt>Improvised use</dt><dd>Step down every die when using an object outside its type. For an improvised Attack, the GM assigns a §6.3 profile. Light uses 1d6 with Throwable and Piercing 2, medium uses 1d6+2 with Piercing 2, and heavy uses 2d8 with Brutal and Forceful. All three use natural and Melee. Choose two different Skills from Might, Agility and Precision. The profile accounts for the improvised use.</dd>
           <dt>Attachments</dt><dd>Attach to a compatible object to grant the listed effects. Add matching numeric tag values together. The GM decides whether a conflicting tag overrides the original or prevents attachment.</dd>
         </dl>
       </details>
@@ -374,7 +375,7 @@
         <div class="filter-row">
           <div class="filter-group">
             <label for="q-era" class="filter-label">Era</label>
-            <select id="q-era">
+            <select id="q-era" onchange="renderQuickFocus()">
               <option value="any">Any (mixed)</option>
               <option value="medieval">Medieval</option>
               <option value="fantasy">Fantasy</option>
@@ -384,7 +385,7 @@
           </div>
           <div class="filter-group">
             <label for="q-type" class="filter-label">Item Type</label>
-            <select id="q-type">
+            <select id="q-type" onchange="renderQuickFocus()">
               <option value="any">Any (mixed)</option>
               <option value="weapon">Weapons</option>
               <option value="tool">Tools</option>
@@ -404,6 +405,10 @@
             </select>
           </div>
           <div class="filter-group">
+            <label for="q-focus" class="filter-label">Equipment focus</label>
+            <select id="q-focus"></select>
+          </div>
+          <div class="filter-group">
             <label for="q-count" class="filter-label">Batch</label>
             <select id="q-count">
               <option value="1">1 item</option>
@@ -416,7 +421,7 @@
           <button class="btn glow" onclick="quickGenerate()">Generate</button>
         </div>
         <p class="rules-note" style="margin: 12px 0 0;">
-          Locked items survive regeneration. Reroll keeps an item's era, type, and quality.
+          Reroll keeps the item’s era, type, quality and selected focus. Locked items stay in the batch.
         </p>
       </div>
 
@@ -426,9 +431,11 @@
         <div class="pill-row" id="f-era"></div>
         <div class="forge-step-label">2 · Type</div>
         <div class="pill-row" id="f-type"></div>
-        <div class="forge-step-label">3 · Subtype</div>
+        <div class="forge-step-label">3 · Equipment focus</div>
+        <div class="pill-row" id="f-focus"></div>
+        <div class="forge-step-label">4 · Subtype or specialty</div>
         <div class="pill-row" id="f-sub"></div>
-        <div class="forge-step-label">4 · Quality</div>
+        <div class="forge-step-label">5 · Quality</div>
         <div class="pill-row" id="f-tier"></div>
         <div class="toolbar">
           <button class="btn glow" onclick="forgeGenerate()">Forge Item</button>
@@ -490,10 +497,10 @@
     }
 
     const CRUDE_PREFIXES = [
-      'Rusty', 'Cracked', 'Bent', 'Makeshift', 'Patched', 'Salvaged', 'Splintered', 'Crude',
+      'Scratched', 'Worn', 'Scuffed', 'Makeshift', 'Patched', 'Salvaged', 'Reworked', 'Crude',
       'Chipped', 'Warped', 'Mismatched', 'Scrap-Built', 'Half-Finished', 'Re-Riveted', 'Wobbly',
       'Corroded', 'Third-Hand', 'Jury-Rigged', 'Battered', 'Gouged', 'Taped-Up', 'Wire-Bound',
-      'Sun-Bleached', 'Water-Stained', 'Moth-Eaten', 'Apprentice-Made'
+      'Sun-Bleached', 'Water-Stained', 'Refitted', 'Apprentice-Made'
     ];
 
     const TIER_SENTENCES = {
@@ -582,12 +589,65 @@
 
     const tagTip = axialGearTagTip;
 
+    const FOCUS = {
+      weapon: { Melee: 'Melee', 'Near-range': 'Near-range', 'Long-range': 'Long-range', 'Far-range': 'Far-range' },
+      wearable: { armor: 'Armor', gear: 'Utility gear', adorn: 'Adornment', implant: 'Implant' },
+      tool: { reusable: 'Reusable kit', consumable: 'Expendable supplies', ordinary: 'Everyday objects' },
+      attachment: { universal: 'Fits any subtype', fitted: 'Fits a specific subtype' }
+    };
+
+    function weaponChoices(era, focus) {
+      return Object.entries(WEAPONS).filter(([, arch]) => arch.names[era] && (!focus || arch.range.includes(focus)));
+    }
+
+    function wearableChoices(slot, era, focus) {
+      return WEARABLES[slot].items[era].filter(t => !focus || (t.implanted ? 'implant' : t.cls) === focus);
+    }
+
+    function toolChoices(era, focus) {
+      return TOOLS.filter(t => t.names[era] && (!focus || (t.consumable ? 'consumable' : 'reusable') === focus));
+    }
+
+    function attachmentChoices(focus) {
+      return ATTACHMENTS.filter(a => !focus || (a.subtype ? 'fitted' : 'universal') === focus);
+    }
+
+    function supportsFocus(era, type, focus) {
+      if (!focus) return true;
+      switch (type) {
+        case 'weapon': return weaponChoices(era, focus).length > 0;
+        case 'wearable': return Object.keys(WEARABLES).some(slot => wearableChoices(slot, era, focus).length);
+        case 'tool': return focus === 'ordinary' || toolChoices(era, focus).length > 0;
+        case 'attachment': return attachmentChoices(focus).length > 0;
+      }
+    }
+
+    function focusOptions(type, eras) {
+      return Object.entries(FOCUS[type]).filter(([key]) => eras.some(era => supportsFocus(era, type, key)));
+    }
+
+    function renderQuickFocus() {
+      const control = document.getElementById('q-focus');
+      const old = control.value;
+      const era = document.getElementById('q-era').value || 'any';
+      const type = document.getElementById('q-type').value || 'any';
+      const eras = era === 'any' ? Object.keys(ERAS) : [era];
+      const types = type === 'any' ? Object.keys(TYPES) : [type];
+      const options = types.map(kind => {
+        const choices = focusOptions(kind, eras).map(([key, label]) =>
+          `<option value="${esc(key)}">${esc(label)}</option>`).join('');
+        return `<optgroup label="${esc(TYPES[kind].label)}">${choices}</optgroup>`;
+      });
+      control.innerHTML = '<option value="">Any focus</option>' + options.join('');
+      if (types.some(kind => focusOptions(kind, eras).some(([key]) => key === old))) control.value = old;
+    }
+
     // ==========================================================
     // NAME / FLAVOR BUILDERS
     // ==========================================================
     function buildName(noun, era, tierKey, mats) {
       const mat = pick(mats || MATERIALS[era]);
-      const pre = pick(PREFIXES[era]);
+      const pre = pick(EQUIPMENT_FINISHES[era].filter(prefix => prefix !== mat));
       const org = pick(ORIGINS[era]);
       switch (tierKey) {
         case 'crude': return `${pick(CRUDE_PREFIXES)} ${noun}`;
@@ -598,9 +658,9 @@
       }
     }
 
-    function buildFlavor(item) {
+    function buildFlavor(item, detail) {
       const era = item.era, tierKey = item.tierKey;
-      item.desc = `${pick(TIER_SENTENCES[tierKey])} ${pick(DETAILS[era])}`;
+      item.desc = detail || `${pick(TIER_SENTENCES[tierKey])} ${pick(DETAILS[era])}`;
       const quirkChance = { crude: .2, standard: .2, fine: .35, masterwork: .6, legendary: 1 }[tierKey];
       item.quirk = chance(quirkChance) ? pick(QUIRKS.universal.concat(QUIRKS[era])) : null;
     }
@@ -610,10 +670,6 @@
     // ==========================================================
     function rollTier(tierKey) {
       return tierKey === 'random' ? weightedPick(TIER_WEIGHTS) : tierKey;
-    }
-
-    function rollEra(era) {
-      return era === 'any' ? pick(Object.keys(ERAS)) : era;
     }
 
     function rollType(type) {
@@ -635,41 +691,54 @@
     }
 
     // ---- WEAPON ----
-    function generateWeapon(era, tierKey, subtype = weightedPick(ERA_WEAPON_WEIGHTS[era])) {
+    function generateWeapon(era, tierKey, subtype, focus) {
+      if (!subtype) {
+        const weights = weaponChoices(era, focus).map(([key]) => [key, ERA_WEAPON_WEIGHTS[era][key] || 0.35]);
+        subtype = weightedPick(Object.fromEntries(weights));
+      }
       const arch = WEAPONS[subtype];
       const T = TIERS[tierKey];
       const ctx = { era, tierKey };
 
       const { pot, die, acc } = rollStats(tierKey, arch);
       const skills = pick(arch.skills);
-      const range = pick(arch.range);
+      const range = focus || pick(arch.range);
+      const noun = pick(arch.names[era]);
+      const energyModel = arch.core.includes('Ammo') && /^(Beam|Laser|Plasma|Disruptor|Phase|Ion)\b/i.test(noun);
 
       const universal = [];
       const core = [];
       for (const tag of arch.core) {
         const group = tag.startsWith('Consumable ') ? universal : core;
-        group.push(resolveTag(tag, ctx));
+        group.push(energyModel && tag === 'Ammo' ? 'Energized' : resolveTag(tag, ctx));
       }
       const extras = [];
 
       // emitter-style weapons charge between recoveries
-      if (arch.chargingBase && chance(.6)) addUnique(universal, resolveTag('Charging X', ctx));
+      if ((arch.chargingBase || energyModel) && chance(.6)) addUnique(universal, resolveTag('Charging X', ctx));
 
       // extra tags from the archetype pool, gated by era
-      const pool = arch.extras.filter(t => !TAG_ERA_GATE[t.split(' ')[0]] || TAG_ERA_GATE[t.split(' ')[0]].includes(era));
+      const usesAmmo = core.some(tag => tag === 'Ammo' || tag === 'Loading' || tag.startsWith('Loading|'));
+      const pool = arch.extras.filter(tag => {
+        if (!usesAmmo && ['Cycling', 'Efficient'].includes(tag)) return false;
+        const eras = TAG_ERA_GATE[tag.split(' ')[0]];
+        return !eras || eras.includes(era);
+      });
       if (arch.alwaysExtra) addUnique(extras, resolveTag(arch.alwaysExtra, ctx));
-      let nExtras = ri(T.extras[0], T.extras[1]);
-      let guard = 0;
-      while (extras.length < nExtras && pool.length && guard++ < 30) {
-        addUnique(extras, resolveTag(pick(pool), ctx));
+      const nExtras = ri(...T.extras);
+      const patterns = WEAPON_PATTERNS[subtype].filter(pattern => pool.includes(pattern.tag));
+      const pattern = pick(patterns);
+      if (pattern && nExtras) addUnique(extras, resolveTag(pattern.tag, ctx));
+      while (extras.length < nExtras && pool.length) {
+        const [tag] = pool.splice(ri(0, pool.length - 1), 1);
+        addUnique(extras, resolveTag(tag, ctx));
       }
 
       // drawback
       let finalAcc = acc;
       if (chance(T.drawback)) {
-        const isRanged = range !== 'Melee';
         const opts = ['Dangerous'];
-        if (isRanged && !core.some(t => t.startsWith('Reload'))) opts.push('Reload X');
+        if (usesAmmo && !core.some(t => t.startsWith('Reload'))) opts.push('Reload X');
         if (core.includes('Energized') || universal.some(t => t.startsWith('Charging'))) opts.push('Charging X');
         if (chance(.3)) opts.push('acc');
         const d = pick(opts);
@@ -703,22 +772,24 @@
       if (special) addUnique(universal, 'Special');
 
       const mass = Math.max(1, arch.mass + (pot >= 4 ? 1 : 0) + ri(-1, 0));
-      const noun = pick(arch.names[era]);
-
+      let finishes = EQUIPMENT_FINISHES[era];
+      if (subtype === 'tension') finishes = MATERIALS_WOOD[era];
+      if (['longblade', 'shortblade', 'handgun', 'shotgun', 'rifle', 'mass driver'].includes(subtype)) finishes = RIGID_WEAPON_FINISHES[era];
       const item = {
         kind: 'weapon', era, tierKey, subtype,
-        name: buildName(noun, era, tierKey, arch.mat === 'wood' ? MATERIALS_WOOD[era] : null),
+        name: buildName(noun, era, tierKey, finishes),
         pot, die, acc: finalAcc, skills, range, req,
         universal, core, extras, mass, special
       };
-      buildFlavor(item);
+      buildFlavor(item, nExtras > 0 ? pattern?.detail : undefined);
       return item;
     }
 
     // ---- WEARABLE ----
-    function generateWearable(era, tierKey, pinnedSlot) {
-      const slot = pinnedSlot || weightedPick(Object.fromEntries(Object.entries(WEARABLES).map(([k, v]) => [k, v.weight])));
-      const tmpl = pick(WEARABLES[slot].items[era]);
+    function generateWearable(era, tierKey, pinnedSlot, focus) {
+      const slots = Object.entries(WEARABLES).filter(([slot]) => wearableChoices(slot, era, focus).length);
+      const slot = pinnedSlot || weightedPick(Object.fromEntries(slots.map(([key, data]) => [key, data.weight])));
+      const tmpl = pick(wearableChoices(slot, era, focus));
       const T = TIERS[tierKey];
       const ctx = { era, tierKey };
 
@@ -728,20 +799,22 @@
       const core = [];
       const extras = [];
 
-      if (tmpl.implanted || (era === 'scifi' && tmpl.cls === 'adorn' && chance(.3))) core.push('Implanted');
+      if (tmpl.implanted) core.push('Implanted');
       else if (tmpl.cls === 'adorn' || slot === 'trinket') core.push('Adornment');
       if (tmpl.cls === 'gear') core.push('Gear');
-
-      const fallback = { armor: ['Toughness X', 'Shielding X', 'Protective'], gear: ['Resistant X', 'Supporting X'], adorn: ['Resistant X'] }[tmpl.cls];
-      const pool = (tmpl.extras.length ? tmpl.extras : fallback).concat(chance(.3) ? fallback : []);
-      let nExtras = ri(T.extras[0], T.extras[1]);
-      if (tmpl.cls === 'armor') nExtras = Math.max(1, nExtras); // armor always protects somehow
-      let guard = 0;
-      while (extras.length < nExtras && pool.length && guard++ < 30) {
-        addUnique(extras, resolveTag(pick(pool), ctx));
+      if (tmpl.aid) {
+        universal.push('Multipurpose|tool');
+        core.push('Aid|' + tmpl.aid);
       }
 
-      if (chance(T.drawback)) addUnique(universal, pick(['Dangerous', resolveTag('Consumable X', ctx)]));
+      const pool = tmpl.extras.filter(tag => tag !== 'Resistant X' || era === 'fantasy');
+      if (tmpl.cls === 'armor' && !pool.length) pool.push('Protective');
+      const nExtras = Math.max(tmpl.cls === 'armor' ? 1 : 0, ri(...T.extras));
+      while (extras.length < nExtras && pool.length) {
+        const [tag] = pool.splice(ri(0, pool.length - 1), 1);
+        addUnique(extras, resolveTag(tag, ctx));
+      }
+
       if (chance(T.ornate) || slot === 'trinket' && chance(.4)) addUnique(universal, 'Ornate');
       if (chance(T.consistent)) addUnique(universal, resolveTag('Consistent X', ctx));
 
@@ -754,19 +827,28 @@
 
       const item = {
         kind: 'wearable', era, tierKey, subtype: slot,
-        name: buildName(tmpl.n, era, tierKey),
+        name: buildName(tmpl.n, era, tierKey, EQUIPMENT_FINISHES[era]),
         pot, die, acc, skills: tmpl.skills.slice(), range: null, req: null,
         universal, core, extras, mass, special
       };
-      // trinket names read better without materials at low tiers
-      if (slot === 'trinket' && (tierKey === 'crude' || tierKey === 'standard')) item.name = tmpl.n;
-      buildFlavor(item);
+      // Avoid applying weapon material prefixes to clothing, jewelry or implants.
+      if (tmpl.cls !== 'armor') item.name = tierKey === 'legendary' ? `${pick(LEGEND_NAMES)}, the ${tmpl.n}` : tmpl.n;
+      buildFlavor(item, tmpl.detail);
       return item;
     }
 
     // ---- TOOL ----
-    function generateTool(era, tierKey, talent) {
-      const candidates = TOOLS.filter(t => t.names[era] && (!talent || t.talent === talent));
+    function generateTool(era, tierKey, talent, focus) {
+      if (focus === 'ordinary') {
+        const category = talent || pick(Object.keys(ORDINARY_GEAR));
+        const [name, mass] = pick(ORDINARY_GEAR[category][era]);
+        return {
+          name, mass, era, tierKey, kind: 'tool', omitType: true, subtype: null,
+          pot: 0, die: null, acc: 0, skills: [], range: null, req: null,
+          universal: [], core: [], extras: [], special: null, desc: pick(TIER_SENTENCES[tierKey])
+        };
+      }
+      const candidates = toolChoices(era, focus).filter(t => !talent || t.talent === talent);
       const tool = pick(candidates);
       const T = TIERS[tierKey];
       const ctx = { era, tierKey };
@@ -802,41 +884,46 @@
       const item = {
         kind: 'tool', era, tierKey, subtype: null,
         name: tierKey === 'crude' ? `${pick(CRUDE_PREFIXES)} ${noun}` :
-          tierKey === 'fine' || tierKey === 'masterwork' ? (chance(.5) ? `${noun} ${pick(ORIGINS[era])}` : `${pick(PREFIXES[era])} ${noun}`) :
+          tierKey === 'fine' || tierKey === 'masterwork' ? (chance(.5) ? `${noun} ${pick(ORIGINS[era])}` : `${pick(EQUIPMENT_FINISHES[era])} ${noun}`) :
             tierKey === 'legendary' ? `${pick(LEGEND_NAMES)}, the ${noun}` : noun,
         pot, die, acc, skills: tool.skills.slice(), range: null, req: null,
         universal, core, extras, mass, special
       };
-      buildFlavor(item);
+      buildFlavor(item, tool.detail);
       return item;
     }
 
-    function generateAttachment(era, tierKey, mount) {
-      const options = ATTACHMENTS.filter(a => !mount || a.mount === mount);
+    function generateAttachment(era, tierKey, mount, focus) {
+      const options = attachmentChoices(focus).filter(a => !mount || a.mount === mount);
       const attachment = pick(options);
       const ctx = { era, tierKey };
       const noun = attachment.names[['medieval', 'fantasy', 'modern', 'scifi'].indexOf(era)];
       const core = [attachment.mount];
       if (attachment.subtype) core.push(attachment.subtype + ' Made');
+      const grant = resolveTag(attachment.grants, ctx);
+      const grantsUniversal = ['Ornate', 'Consistent X'].includes(attachment.grants);
       const item = {
         kind: 'attachment', era, tierKey, subtype: attachment.subtype,
-        name: buildName(noun, era, tierKey), die: null, pot: 0, acc: 0, skills: [],
-        universal: [], core, extras: [resolveTag(attachment.grants, ctx)], mass: 1,
+        name: buildName(noun, era, tierKey, EQUIPMENT_FINISHES[era]), die: null, pot: 0, acc: 0, skills: [],
+        universal: grantsUniversal ? [grant] : [], core, extras: grantsUniversal ? [] : [grant], mass: 1,
         range: null, req: null, special: null
       };
       const target = attachment.subtype ? 'an object of the ' + attachment.subtype + ' subtype' : 'any object';
-      item.desc = 'Fits ' + target + '. Adds ' + item.extras[0] + ' while attached. Matching numeric tags add together. The GM resolves conflicting tags.';
+      item.desc = 'Fits ' + target + '. Adds ' + grant + ' while attached. Matching numeric tags add together. The GM resolves conflicting tags.';
       return item;
     }
 
     const generators = { weapon: generateWeapon, wearable: generateWearable, tool: generateTool, attachment: generateAttachment };
 
     function generateItem(params) {
-      const era = rollEra(params.era);
+      const focus = params.focus || '';
+      const type = focus && params.type === 'any'
+        ? Object.keys(FOCUS).find(key => Object.hasOwn(FOCUS[key], focus)) : rollType(params.type);
+      const era = params.era === 'any'
+        ? pick(Object.keys(ERAS).filter(key => supportsFocus(key, type, focus))) : params.era;
       const tierKey = rollTier(params.tier);
-      const type = rollType(params.type);
-      const item = generators[type](era, tierKey);
-      item.params = { era, type, tier: tierKey };
+      const item = generators[type](era, tierKey, undefined, focus);
+      item.params = { era, type, tier: tierKey, focus };
       return item;
     }
 
@@ -908,7 +995,7 @@
     function toSheetObject(item) {
       return {
         name: item.name,
-        type: item.kind,
+        type: item.omitType ? '' : item.kind,
         subtype: item.subtype || '',
         count: item.pot,
         size: item.die ? 'd' + item.die : '',
@@ -947,7 +1034,8 @@
       const params = {
         era: document.getElementById('q-era').value,
         type: document.getElementById('q-type').value,
-        tier: document.getElementById('q-tier').value
+        tier: document.getElementById('q-tier').value,
+        focus: document.getElementById('q-focus').value
       };
       const n = +document.getElementById('q-count').value;
       items = items.filter(e => e.locked);
@@ -1056,7 +1144,7 @@
     // ==========================================================
     // FORGE (custom) MODE
     // ==========================================================
-    const forge = { era: 'medieval', type: 'weapon', sub: 'random', tier: 'random' };
+    const forge = { era: 'medieval', type: 'weapon', sub: 'random', tier: 'random', focus: '' };
 
     function forgePills(containerId, options, current, onPick) {
       document.getElementById(containerId).innerHTML = options.map(o =>
@@ -1067,6 +1155,8 @@
     function renderForge() {
       forgePills('f-era', Object.entries(ERAS).map(([k, v]) => ({ value: k, label: v.label })), forge.era, 'setForgeEra');
       forgePills('f-type', Object.entries(TYPES).map(([k, v]) => ({ value: k, label: v.label })), forge.type, 'setForgeType');
+      const focuses = focusOptions(forge.type, [forge.era]).map(([value, label]) => ({ value, label }));
+      forgePills('f-focus', [{ value: '', label: 'Any' }, ...focuses], forge.focus, 'setForgeFocus');
       forgePills('f-sub', forgeSubOptions(), forge.sub, 'setForgeSub');
       forgePills('f-tier', [{ value: 'random', label: 'Random' }].concat(Object.entries(TIERS).map(([k, v]) => ({ value: k, label: v.label }))), forge.tier, 'setForgeTier');
     }
@@ -1074,30 +1164,32 @@
     function forgeSubOptions() {
       const opts = [{ value: 'random', label: 'Random' }];
       if (forge.type === 'weapon') {
-        Object.keys(ERA_WEAPON_WEIGHTS[forge.era]).forEach(s => {
+        weaponChoices(forge.era, forge.focus).forEach(([s]) => {
           const ex = WEAPONS[s].names[forge.era];
           if (ex) opts.push({ value: s, label: `${s} (${ex[0]})` });
         });
       } else if (forge.type === 'tool') {
-        TOOLS.filter(t => (!t.eras || t.eras.includes(forge.era)) && t.names[forge.era])
-          .forEach(t => opts.push({ value: t.talent, label: `${t.talent} (${t.names[forge.era]})` }));
+        const specialties = forge.focus === 'ordinary' ? Object.keys(ORDINARY_GEAR)
+          : new Set(toolChoices(forge.era, forge.focus).map(tool => tool.talent));
+        for (const specialty of specialties) opts.push({ value: specialty, label: specialty });
       } else if (forge.type === 'attachment') {
-        for (const mount of ['Removable', 'Permanent']) opts.push({ value: mount, label: mount });
+        for (const mount of new Set(attachmentChoices(forge.focus).map(a => a.mount))) opts.push({ value: mount, label: mount });
       } else {
-        Object.keys(WEARABLES).forEach(s => opts.push({ value: s, label: s }));
+        Object.keys(WEARABLES).filter(s => wearableChoices(s, forge.era, forge.focus).length).forEach(s => opts.push({ value: s, label: s }));
       }
       return opts;
     }
 
-    function setForgeEra(v) { forge.era = v; forge.sub = 'random'; renderForge(); }
-    function setForgeType(v) { forge.type = v; forge.sub = 'random'; renderForge(); }
+    function setForgeEra(v) { forge.era = v; if (!supportsFocus(v, forge.type, forge.focus)) forge.focus = ''; forge.sub = 'random'; renderForge(); }
+    function setForgeType(v) { forge.type = v; setForgeFocus(''); }
+    function setForgeFocus(v) { forge.focus = v; forge.sub = 'random'; renderForge(); }
     function setForgeSub(v) { forge.sub = v; renderForge(); }
     function setForgeTier(v) { forge.tier = v; renderForge(); }
 
     // Select the requested subtype directly, including rare subtypes.
     function forgeItemFrom(fp) {
       const tierKey = rollTier(fp.tier);
-      const item = generators[fp.type](fp.era, tierKey, fp.sub === 'random' ? undefined : fp.sub);
+      const item = generators[fp.type](fp.era, tierKey, fp.sub === 'random' ? undefined : fp.sub, fp.focus);
       item.forgeParams = { ...fp, tier: tierKey };
       return item;
     }
@@ -1114,6 +1206,7 @@
       forge.type = pick(Object.keys(TYPES));
       forge.sub = 'random';
       forge.tier = 'random';
+      forge.focus = '';
       renderForge();
       forgeGenerate();
     }
@@ -1121,6 +1214,12 @@
     document.getElementById('supply-choice').innerHTML = SUPPLY_OBJECTS.map((item, i) =>
       `<option value="${i}">${esc(item.name)} (${item.cost} Supplies)</option>`
     ).join('');
+    const linkedType = new URLSearchParams(window.location?.search || '').get('type');
+    if (Object.hasOwn(TYPES, linkedType)) {
+      document.getElementById('q-type').value = linkedType;
+      forge.type = linkedType;
+    }
+    renderQuickFocus();
     renderForge();
   </script>
 </body>

@@ -1,4 +1,4 @@
-// Power text and emphasis from sections 4.3 and 8. A string is a plain paragraph or run.
+// Power text and emphasis from §4.3 and Appendix A.4. A string is a plain paragraph or run.
 window.AXIAL_POWER_LIBRARY = [
   {
     name: "Cheap Shot",
@@ -35,7 +35,7 @@ window.AXIAL_POWER_LIBRARY = [
     cooldown: "Encounter",
     speed: "Light action",
     body: [
-      {"kind":"p","runs":["When you succeed an ",{"text":"attack","italic":true}," with a weapon that has the near-range, long-range, or far-range tags, you may choose 2 of the following:"]},
+      {"kind":"p","runs":["When you succeed an ",{"text":"attack","italic":true}," with a weapon that has the (Near-range), (Long-range), or (Far-range) tags, you may choose 2 of the following:"]},
       {"kind":"ul","marker":"-","runs":["You instantly kill the creature if it has less than 10 health after you deal damage."]},
       {"kind":"ul","marker":"-","runs":["You may knock a weapon or object out of the target's hand."]},
       {"kind":"ul","marker":"-","runs":["The target becomes stunned until the end of its next turn."]},
@@ -290,7 +290,7 @@ window.AXIAL_POWER_LIBRARY = [
     cooldown: "",
     speed: "",
     body: [
-      {"kind":"p","runs":["Whenever you ",{"text":"contest","italic":true}," to help set up camp, manage logistics, or cook, you may step up 2 dice. You cannot incur complications when doing these tasks, even on a rolled one."]}
+      {"kind":"p","runs":["Whenever you ",{"text":"contest","italic":true}," to help set up camp, manage logistics, or cook, you may step up 2 dice. You cannot incur complications when you ",{"text":"contest","italic":true}," to set up camp, manage logistics, or cook."]}
     ]
   },
   {
@@ -789,7 +789,7 @@ window.AXIAL_POWER_LIBRARY = [
     cooldown: "At-will",
     speed: "Light action",
     body: [
-      "When you successfully defend against an attack from a creature in your zone, you may immediately attack that creature with a (Melee) weapon. Step up one die in your attack pool. Increase your Strain by one after resolving the attack."
+      {"kind":"p","runs":["When you successfully ",{"text":"defend","italic":true}," against an attack from a creature in your zone, you may immediately ",{"text":"attack","italic":true}," that creature with a (Melee) weapon. Step up one die in your attack pool. Increase your Strain by one after resolving the attack."]}
     ]
   },
   {
@@ -799,7 +799,7 @@ window.AXIAL_POWER_LIBRARY = [
     cooldown: "Encounter",
     speed: "Movement action",
     body: [
-      "Choose a willing or unconscious ally in your zone. Move yourself and that ally to an adjacent zone you could normally enter. Until the start of your next turn, step up two dice whenever you defend. Increase your Strain by one. This move cannot carry an ally who is restrained or too large for you to move."
+      {"kind":"p","runs":["Choose a willing or unconscious ally in your zone. Move yourself and that ally to an adjacent zone you could normally enter. Until the start of your next turn, step up two dice whenever you ",{"text":"defend","italic":true},". Increase your Strain by one. This move cannot carry an ally who is restrained or too large for you to move."]}
     ]
   },
   {
@@ -819,7 +819,7 @@ window.AXIAL_POWER_LIBRARY = [
     cooldown: "",
     speed: "",
     body: [
-      "Whenever you successfully defend against a creature in your zone, you may step up two dice the next time you attack that creature before the end of your next turn. Defending against the same creature again does not increase this bonus."
+      {"kind":"p","runs":["Whenever you successfully ",{"text":"defend","italic":true}," against a creature in your zone, you may step up two dice the next time you ",{"text":"attack","italic":true}," that creature before the end of your next turn. ",{"text":"Defending","italic":true}," against the same creature again does not increase this bonus."]}
     ]
   },
   {
@@ -844,7 +844,7 @@ window.AXIAL_POWER_LIBRARY = [
     cooldown: "",
     speed: "",
     body: [
-      "When you negotiate with someone who practices a trade represented by one of your Talents, you may add that Talent to your pool and step up its die. On a success, they also tell you one useful local detail about their trade. A Talent already in your pool is not added a second time."
+      {"kind":"p","runs":["When you ",{"text":"negotiate","italic":true}," with someone who practices a trade represented by one of your Talents, you may add that Talent to your pool and step up its die. On a success, they also tell you one useful local detail about their trade. A Talent already in your pool is not added a second time."]}
     ]
   },
   {
@@ -934,7 +934,7 @@ window.AXIAL_POWER_LIBRARY = [
     cooldown: "Encounter",
     speed: "Light action",
     body: [
-      {"kind":"p","runs":["When an authority figure attempts to command, threaten, arrest, or otherwise coerce you or an ally in front of witnesses, openly challenge their authority. ",{"text":"Contest Presence|Resolve","italic":true}," against the creature's authority or an opposed contest."]},
+      {"kind":"p","runs":["When an authority figure attempts to command, threaten, arrest, or otherwise coerce you or an ally in front of witnesses, openly challenge their authority. ",{"text":"Contest Presence|Resolve","italic":true}," against the creature's authority or an opposed ",{"text":"contest","italic":true},"."]},
       "On a success, the creature must choose one:",
       {"kind":"ul","runs":["Withdraw its demand for the remainder of the encounter."]},
       {"kind":"ul","runs":["Escalate openly, allowing you and up to two allies who witnessed the exchange to each gain a surge. Any witnesses understand that the authority chose to escalate."]},
@@ -977,7 +977,7 @@ window.AXIAL_POWER_LIBRARY = [
     body: [
       "When you lead at least three willing allies, you may coordinate them to accomplish a single shared objective in combat.",
       {"kind":"p","runs":["Choose one ",{"text":"contest ","italic":true},"you will undertake together. Up to three willing allies who can hear or see your directions may each expend a light action to contribute up to three relevant dice, following the normal rules for cooperative ",{"text":"contests","italic":true},"."]},
-      "The pool remains limited to two Skill dice, and no Skill or Talent can be included more than once. You make the contest, and all complications from the combined pool are yours to resolve.",
+      {"kind":"p","runs":["The pool remains limited to two Skill dice, and no Skill or Talent can be included more than once. You make the ",{"text":"contest","italic":true},", and all complications from the combined pool are yours to resolve."]},
       {"kind":"p","runs":["Step up all dice in the dice pool of this ",{"text":"contest.","italic":true}," Each player contributing dice to the ",{"text":"contest","italic":true}," gains a Strain."]}
     ]
   },
@@ -1025,7 +1025,7 @@ window.AXIAL_POWER_LIBRARY = [
     speed: "Free",
     body: [
       "When damage would reduce you to zero or fewer health and cause a wound, you may instead remain at one health and defer that wound until the end of your next turn.",
-      "Until then, step up all dice whenever you attack the creature that caused the damage.",
+      {"kind":"p","runs":["Until then, step up all dice whenever you ",{"text":"attack","italic":true}," the creature that caused the damage."]},
       "If you kill or incapacitate that creature before the end of your next turn, cancel the deferred wound and increase your Strain by two. Otherwise, suffer the wound normally.",
       "Any additional damage you receive during this time is resolved normally."
     ]
@@ -1053,8 +1053,8 @@ window.AXIAL_POWER_LIBRARY = [
     speed: "Heavy action",
     body: [
       "When you control a weapon, device, magical effect, or environmental source capable of producing significant fire, choose a zone that source can reach.",
-      {"kind":"p","runs":[{"text":"Contest ","italic":true},"using the appropriate Skills for controlling the source. On a success, the zone erupts into a towering column of flame. Every creature in that zone, including allies, must ",{"text":"resist peril","italic":true}," or become Enflamed 3."]},
-      {"kind":"p","runs":["Until the beginning of your next turn, any creature entering the affected zone must also ",{"text":"resist peril ","italic":true},"or become Enflamed 2."]},
+      {"kind":"p","runs":[{"text":"Contest","italic":true}," using the appropriate Skills for controlling the source. On a success, the zone erupts into a towering column of flame. Each creature in the zone, including allies, becomes Enflamed 3 unless it declares ",{"text":"Resist Peril","italic":true}," and succeeds."]},
+      {"kind":"p","runs":["Until the beginning of your next turn, any creature entering the zone becomes Enflamed 2 unless it declares ",{"text":"Resist Peril","italic":true}," and succeeds."]},
       "The flames may ignite surrounding objects, with particularly dangerous consequences from complications. This power requires a credible source of fire; it does not inherently grant supernatural abilities."
     ]
   },
@@ -1108,8 +1108,8 @@ window.AXIAL_POWER_LIBRARY = [
     speed: "Free",
     body: [
       {"kind":"p","runs":["Before a ",{"text":"contest ","italic":true},"where failure could immediately result in your death or the death of an ally, you may wager your own life on the outcome."]},
-      "Count the four highest dice in your contest pool instead of the usual two.",
-      "If you succeed, resolve the contest normally. If you fail, you suffer a wound in addition to all normal consequences, even if you were not the creature originally in danger."
+      {"kind":"p","runs":["Count the four highest dice in your ",{"text":"contest","italic":true}," pool instead of the usual two."]},
+      {"kind":"p","runs":["If you succeed, resolve the ",{"text":"contest","italic":true}," normally. If you fail, you suffer a wound in addition to all normal consequences, even if you were not the creature originally in danger."]}
     ]
   },
   {
@@ -1120,8 +1120,7 @@ window.AXIAL_POWER_LIBRARY = [
     speed: "Free",
     body: [
       "When an enemy successfully avoids an environmental hazard, you may describe a plausible secondary hazard created by the way they escaped: collapsing debris, unsecured machinery, a swinging cable, a runaway vehicle, or another cascading accident.",
-      "The target must immediately resist peril against this secondary hazard.",
-      "On a failure, the target takes 1d6 damage and becomes Slowed until the end of its next turn. On a success, it avoids the danger.",
+      {"kind":"p","runs":["The target can declare ",{"text":"Resist Peril","italic":true}," before the secondary hazard reaches it. If it declines or fails, it takes 1d6 damage and becomes Slowed until the end of its next turn. If it succeeds, it avoids the danger."]},
       "The secondary hazard must be physically plausible in the current environment. This power cannot simply create objects or dangers from nothing."
     ]
   },
@@ -1144,7 +1143,7 @@ window.AXIAL_POWER_LIBRARY = [
     cooldown: "Recovery",
     speed: "Medium action",
     body: [
-      "When you address a crowd, publish a persuasive report, distribute propaganda, or transmit a broadcast, describe a claim or cause you wish to spread and negotiate with the intended audience.",
+      {"kind":"p","runs":["When you address a crowd, publish a persuasive report, distribute propaganda, or transmit a broadcast, describe a claim or cause you wish to spread and ",{"text":"negotiate","italic":true}," with the intended audience."]},
       "On a success, choose two:",
       {"kind":"ul","runs":["Your message spreads beyond the original audience and becomes a recognizable rumor within the local community."]},
       {"kind":"ul","runs":["You identify a sympathetic individual with useful resources, authority, or connections."]},
@@ -1201,7 +1200,7 @@ window.AXIAL_POWER_LIBRARY = [
       {"kind":"ul","runs":["What important obligation has not been explicitly addressed?"]},
       {"kind":"ul","runs":["What provision would be most difficult for the other party to fulfill?"]},
       {"kind":"ul","runs":["What interpretation of the agreement could substantially change its outcome?"]},
-      {"kind":"p","runs":["The GM gives a truthful answer based on the agreement and circumstances. Step up two dice on the next ",{"text":"contest ","italic":true},"you make to negotiate or exploit the identified issue."]}
+      {"kind":"p","runs":["The GM gives a truthful answer based on the agreement and circumstances. Step up two dice on the next ",{"text":"contest ","italic":true},"you make to ",{"text":"negotiate","italic":true}," or exploit the identified issue."]}
     ]
   },
   {
@@ -1240,8 +1239,8 @@ window.AXIAL_POWER_LIBRARY = [
     speed: "Free",
     body: [
       {"kind":"p","runs":["When you fail to ",{"text":"acquire ","italic":true},"an object because your Wealth is insufficient, you may offer a service, obligation, or favor as part of the payment instead."]},
-      "Describe something valuable you could realistically provide and negotiate with the seller. On a success, the seller accepts the exchange, and you gain the object.",
-      "Write a favor bond representing the obligation. The GM determines an appropriately difficult or costly way to fulfill it, proportional to the value of the transaction.",
+      {"kind":"p","runs":["Describe something valuable you could realistically provide and ",{"text":"negotiate","italic":true}," with the seller. On a success, the seller accepts the exchange, and you gain the object."]},
+      "Write a Bond naming the seller and the service or favor you promised. The GM determines what fulfilling the obligation will take, in proportion to the value of the purchase.",
       "A seller must be capable of extending credit or accepting the proposed exchange. This cannot compel someone to trade an unavailable object."
     ]
   },
@@ -1256,22 +1255,6 @@ window.AXIAL_POWER_LIBRARY = [
       "Choose one Practical Talent. The improvised tool has a 1d6 object die and the (Aid|Talent) tag for that Talent.",
       "It functions until the end of the encounter, at which point it is destroyed.",
       "The tool must be physically plausible and cannot substitute for unusually sophisticated, rare, or specialized equipment."
-    ]
-  },
-  {
-    name: "A Better Mousetrap",
-    type: "Move",
-    scope: "Core",
-    cooldown: "Recovery",
-    speed: "Heavy action",
-    body: [
-      {"kind":"p","runs":["Using objects and hazards available in your surroundings, you may rapidly assemble a trap in your zone. Describe its trigger and intended effect, then ",{"text":"contest Artifice|Sense","italic":true},"."]},
-      {"kind":"p","runs":["On a success, record the contest total. The first creature that activates the trap may ",{"text":"resist peril ","italic":true},"against that total."]},
-      "On a failure, choose an effect appropriate to the trap:",
-      {"kind":"ul","runs":["Suffer 3d6 damage."]},
-      {"kind":"ul","runs":["Become Slowed until the end of its next turn."]},
-      {"kind":"ul","runs":["Drop a held object."]},
-      "The trap remains until triggered, dismantled, or rendered ineffective by changing circumstances. It does not automatically distinguish friend from foe."
     ]
   },
   {
@@ -1322,7 +1305,7 @@ window.AXIAL_POWER_LIBRARY = [
     body: [
       {"kind":"p","runs":["When at least three creatures are watching you perform, speak, demonstrate, or otherwise command their attention, ",{"text":"contest Charm|Presence.","italic":true}]},
       "On a success, choose a willing ally who can take advantage of your distraction. Until the beginning of your next turn, that ally may perform one reasonably discreet action without attracting the audience's attention.",
-      "The ally must still spend the appropriate combat action and make any contests required by the task. Obvious violence, alarms, and other unmistakable events cannot be concealed by your performance."
+      {"kind":"p","runs":["The ally must still spend the appropriate combat action and make any ",{"text":"contests","italic":true}," required by the task. Obvious violence, alarms, and other unmistakable events cannot be concealed by your performance."]}
     ]
   },
   {
@@ -1357,7 +1340,7 @@ window.AXIAL_POWER_LIBRARY = [
     cooldown: "Recovery",
     speed: "Free",
     body: [
-      "When a failed journey or travel through space navigation contest would send you somewhere unintended, you may ask the GM to describe two plausible destinations resulting from the mistake.",
+      {"kind":"p","runs":["When a failed ",{"text":"journey","italic":true}," or ",{"text":"travel through space","italic":true}," navigation ",{"text":"contest","italic":true}," would send you somewhere unintended, you may ask the GM to describe two plausible destinations resulting from the mistake."]},
       "Choose which destination you reach.",
       "Any additional time, fuel consumption, dangers, or complications from the failed journey still apply. This ability changes where the mistake takes you, not whether the journey was successful."
     ]
@@ -1393,7 +1376,7 @@ window.AXIAL_POWER_LIBRARY = [
     cooldown: "Encounter",
     speed: "Free",
     body: [
-      "After you roll to Dogfight or Open Fire, but before the outcome is determined, you may spend a surge and roll 1d12. Add the result to your total in addition to the dice normally counted."
+      {"kind":"p","runs":["After you roll to ",{"text":"Dogfight","italic":true}," or ",{"text":"Open Fire","italic":true},", but before the outcome is determined, you may spend a surge and roll 1d12. Add the result to your total in addition to the dice normally counted."]}
     ]
   },
   {
@@ -1416,7 +1399,7 @@ window.AXIAL_POWER_LIBRARY = [
     speed: "Medium action",
     body: [
       "Activate a functioning Axial drive and complete its skip immediately, bypassing the normal charging round and suspension of other modules.",
-      "You must still have a valid route, a compatible drive, and enough Fuel. Resolve Travel Through Space normally.",
+      {"kind":"p","runs":["You must still have a valid route, a compatible drive, and enough Fuel. Resolve ",{"text":"Travel Through Space","italic":true}," normally."]},
       "After arrival, give up to 1d4 randomly selected undamaged hardpoint modules (Damaged). This cannot be used to activate a destroyed drive or a ship without a functioning Central Engine."
     ]
   },
@@ -1427,7 +1410,7 @@ window.AXIAL_POWER_LIBRARY = [
     cooldown: "Recovery",
     speed: "Movement action",
     body: [
-      "While piloting, gain 1d4 Advantage, then immediately Open Fire with one functioning ship weapon against a detected hostile ship with the lowest Advantage in the encounter.",
+      {"kind":"p","runs":["While piloting, gain 1d4 Advantage, then immediately ",{"text":"Open Fire","italic":true}," with one functioning ship weapon against a detected hostile ship with the lowest Advantage in the encounter."]},
       "This attack requires no additional action and ignores the usual Advantage restriction. If multiple enemies are tied for lowest Advantage, choose one.",
       "This counts as your ship’s pilot maneuver for the round. Normal ammunition, reload, and weapon firing limits still apply."
     ]
@@ -1451,7 +1434,7 @@ window.AXIAL_POWER_LIBRARY = [
     cooldown: "Encounter",
     speed: "Light action",
     body: [
-      "When you are exposed to vacuum, contest Fortitude|Resolve, stepping up both Skill dice.",
+      {"kind":"p","runs":["When you are exposed to vacuum, ",{"text":"contest","italic":true}," Fortitude|Resolve, stepping up both Skill dice."]},
       "On a success, ignore the automatic scars and suffocation caused by Vacuum Decompression until the beginning of your third turn after using this power, or for one minute outside combat.",
       "When the protection ends, begin counting exposure time from that moment. This does not restore air, heal existing injuries, or protect against attacks, radiation, or debris."
     ]
@@ -1463,9 +1446,9 @@ window.AXIAL_POWER_LIBRARY = [
     cooldown: "Encounter",
     speed: "Movement action",
     body: [
-      "While piloting a ship, you may reduce its Advantage by two and attempt to break enemy sensor contact. Maneuver against a challenge rating determined by the GM.",
-      "On a success, your ship becomes undetected until it reveals its position, following the normal flying undetected rules.",
-      "Unlike ordinary flying undetected, this power does not require maximum Advantage.",
+      {"kind":"p","runs":["While piloting a ship, you may reduce its Advantage by two and attempt to break enemy sensor contact. ",{"text":"Maneuver","italic":true}," against a challenge rating determined by the GM."]},
+      {"kind":"p","runs":["On a success, your ship becomes undetected until it reveals its position, following the normal ",{"text":"flying undetected","italic":true}," rules."]},
+      {"kind":"p","runs":["Unlike ordinary ",{"text":"flying undetected","italic":true},", this power does not require maximum Advantage."]},
       "The ship must be capable of maneuvering, and the power does not defeat detection methods that can reliably track its position despite concealment.",
       "This counts as your ship's pilot maneuver for the round."
     ]
@@ -1477,9 +1460,9 @@ window.AXIAL_POWER_LIBRARY = [
     cooldown: "Encounter",
     speed: "Medium action",
     body: [
-      "While operating functioning ship sensors, choose a detected enemy ship and contest Sense|Artifice against its pilot's maneuver total.",
-      "On a success, choose one allied ship weapon operator. Their next open fire against that target before the beginning of your next turn may target it at up to two Advantage above the firing ship's Advantage and steps up two dice in the attack pool.",
-      "This power does not bypass the normal weapon firing limits or prevent the target from using evasion."
+      {"kind":"p","runs":["While operating functioning ship sensors, choose a detected enemy ship and ",{"text":"contest","italic":true}," Sense|Artifice against its pilot's ",{"text":"maneuver","italic":true}," total."]},
+      {"kind":"p","runs":["On a success, choose one allied ship weapon operator. Their next ",{"text":"open fire","italic":true}," against that target before the beginning of your next turn may target it at up to two Advantage above the firing ship's Advantage and steps up two dice in the attack pool."]},
+      {"kind":"p","runs":["This power does not bypass the normal weapon firing limits or prevent the target from using ",{"text":"evasion","italic":true},"."]}
     ]
   },
   {
@@ -1490,7 +1473,7 @@ window.AXIAL_POWER_LIBRARY = [
     speed: "Medium action",
     body: [
       "While operating accessible engineering controls, choose a functioning ship weapon or thruster module.",
-      "The next time that module contributes dice to a contest before the end of your next turn, step up all its object dice twice.",
+      {"kind":"p","runs":["The next time that module contributes dice to a ",{"text":"contest","italic":true}," before the end of your next turn, step up all its object dice twice."]},
       "After resolving that use, give the module the (Damaged) tag.",
       "This cannot affect the ship's core modules or any module that is already (Damaged). All normal consequences of the (Damaged) tag apply."
     ]
@@ -1503,7 +1486,7 @@ window.AXIAL_POWER_LIBRARY = [
     speed: "Movement action",
     body: [
       "While piloting a ship equipped with Boarding Tubes, choose a physically reachable hostile ship and attempt to force a boarding connection. Both ships must be capable of maneuvering.",
-      "Dogfight against the target. On a success, both ships become stationary and your Boarding Tubes connect immediately, even if the target does not consent.",
+      {"kind":"p","runs":[{"text":"Dogfight","italic":true}," against the target. On a success, both ships become stationary and your Boarding Tubes connect immediately, even if the target does not consent."]},
       "The normal boarding rules then apply, including any sealed entrances or defenders aboard the target.",
       "On a failure, your ship becomes stationary without successfully connecting the tubes.",
       "This counts as your ship's pilot maneuver for the round."

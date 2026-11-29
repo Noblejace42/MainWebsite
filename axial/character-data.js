@@ -2,7 +2,7 @@
 window.AxialCharacterRules = {
   talents: {
     Knowledge: ["Agriculture", "Anthrohistorics", "Architecture", "Astronomy", "Biology", "Chemistry", "Computer Science", "Criminology", "Economics", "Geography", "Geology", "History", "Law", "Linguistics", "Literature", "Mathematics", "Medicine", "Meteorology", "Music", "Philosophy", "Physics", "Politics", "Psychology", "Tactics", "Logistics", "Materials", "Accounting", "Arcana"],
-    Combat: ["Natural", "Longblade", "Polearm", "Shortblade", "Bludgeon", "Shield", "Sling", "Handgun", "Shotgun", "Rifle", "Emitter", "Grenade", "Mass Driver", "Tethered-Impact", "Artillery", "Grappling", "Gunnery", "Piloting", "Driving"],
+    Combat: ["Natural", "Longblade", "Polearm", "Shortblade", "Bludgeon", "Shield", "Sling", "Handgun", "Shotgun", "Tension", "Hurled", "Trap", "Rifle", "Emitter", "Grenade", "Mass Driver", "Tethered-Impact", "Artillery", "Grappling", "Gunnery", "Piloting", "Driving"],
     Practical: ["Alchemy", "Animal Handling", "Appraisal", "Smithing", "Construction", "Cartography", "Cooking", "Hacking", "Engineering", "Electronics", "Farming", "Fishing", "Fine Crafting", "Tracking", "Lockpicking", "Mining", "Navigation", "Robotics", "Sailing", "Scouting", "Siegecraft", "Stealth", "Tailoring", "Vehicle Repair", "Bushcraft", "Artistry", "Sleight of Hand", "Disguise", "Woodworking", "Explosives"],
     Athletics: ["Running", "Jumping", "Climbing", "Swimming", "Acrobatics", "Strength Training", "Riding"],
     Social: ["Leadership", "Persuasion", "Deception", "Intimidation", "Insight", "Negotiation", "Streetwise", "Interrogation"]
@@ -181,8 +181,14 @@ window.AxialCharacterRules = {
     }
   },
   health(fortitudeSides, resolveSides, age) {
-    const base = 10 + fortitudeSides + resolveSides;
+    const base = 10 + 2 * (fortitudeSides + resolveSides);
     const agePenalty = Math.floor(Math.max(0, age - 35) / 5) * 2;
     return { health: Math.max(0, base - agePenalty), base, agePenalty };
+  },
+  adjustHealth(current, maximum, before, after) {
+    const skillGain = after.base - before.base;
+    const maximumAfter = Math.max(0, maximum + skillGain - (after.agePenalty - before.agePenalty));
+    const currentAfter = current === maximum ? maximumAfter : Math.min(maximumAfter, current + Math.max(0, skillGain));
+    return [currentAfter, maximumAfter];
   }
 };
