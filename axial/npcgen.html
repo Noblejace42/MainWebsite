@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Generate a roster of Axial NPCs with dice pools, equipment, Talents, abilities, and motives.">
+  <title>NPC Generator · Axial</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
+  <link rel="stylesheet" href="../css/field.css">
+  <link rel="stylesheet" href="npcgen.css">
+  <script src="npcgen.js" defer></script>
+</head>
+<body class="field-tool npc-tool">
+  <a class="skip-link" href="#generate">Skip to generator</a>
+  <nav class="navbar" aria-label="Axial tools">
+    <a class="brand" href="index.html">Axial</a>
+    <div class="nav-links">
+      <a href="index.html">Axial Hub</a>
+      <a href="charactergen.html">Character Generator</a>
+      <a href="geargen.html">Gear Forge</a>
+      <a href="systemgen.html">System Generator</a>
+    </div>
+  </nav>
+  <main>
+    <header class="npc-intro">
+      <div>
+        <h1>NPC Generator</h1>
+        <p>Roll seven NPCs across four difficulty tiers. Each has equipment, something they want, and a reason they might change course.</p>
+        <button id="generate" type="button" aria-controls="roster">Generate roster</button>
+        <noscript><p>Enable JavaScript to roll a roster.</p></noscript>
+      </div>
+      <img src="../assets/images/mooring.webp" alt="" width="1400" height="570">
+    </header>
+    <details class="rolling-notes">
+      <summary>Rolling for an NPC</summary>
+      <p>Use Skill for contests and turn order. For attacks, roll Combat plus the weapon die. For defense, roll Combat plus the armor die if the NPC has applicable armor. Each relevant Talent replaces one die in its listed pool.</p>
+      <p>At 0 Health, an ordinary NPC is defeated and stops acting. The GM can track wounds for a recurring NPC. <a href="https://docs.google.com/document/d/1FDHUbisK-Rg0hwTEnfX1re6PS7ADPhH-DNK_3v_LgIE/edit#heading=h.3kxmyzt30h9t">Creating NPCs (§7.4)</a></p>
+    </details>
+    <p class="sr-only" role="status" id="roster-status"></p>
+    <section id="roster" aria-labelledby="roster-title" hidden>
+      <h2 id="roster-title">Roster</h2>
+      <div id="roster-groups"></div>
+    </section>
+  </main>
+</body>
+</html>
